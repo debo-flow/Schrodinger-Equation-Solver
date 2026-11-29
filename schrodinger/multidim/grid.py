@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 import math
-from typing import Dict, List, Literal, Optional, Sequence, Tuple
+from typing import Any, List, Literal, Optional, Sequence, Tuple, Union
 import numpy as np
 from scipy import integrate
 
