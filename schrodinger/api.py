@@ -1,0 +1,674 @@
+"""
+Unified Stable Public API for the Schrödinger Equation Solver (v1.0.0).
+
+Exposes:
+  - QuantumConfiguration
+  - QuantumSystem
+  - QuantumSolver
+  - QuantumResult
+  - QuantumSimulation
+  - QuantumAnalysis
+  - QuantumExperiment
+  - QuantumResearchWorkflow
+"""
+
+from dataclasses import dataclass, field, asdict
+import json
+import math
+from pathlib import Path
+from typing import Any, Dict, List, Literal, Optional, Sequence, Tuple, Union
+import numpy as np
+
+from ._version import __version__
+from .exceptions import (
+    InvalidPhysicalParameterError,
+    InvalidPotentialError,
+    InvalidGridError,
+    ExportError
+)
+from .logging_config import get_logger
+from .numerical.grid import SpatialGrid, BoundaryCondition, Precision
+from .potentials import (
+    Potential,
+    FreeParticle,
+    InfiniteSquareWell,
+    FiniteSquareWell,
+    HarmonicOscillator,
+    DoubleWell,
+    MorsePotential,
+    PoschlTellerPotential,
+    QuarticAnharmonicOscillator,
+    PeriodicPotential,
+    StepPotential,
+    BarrierPotential,
+    CoulombLikePotential
+)
+from .optimization import OptimizationEngine, OptimizationConfig
+from .observables import ObservableEngine, UncertaintyAnalyzer
+from .multidim import (
+    Grid2D,
+    Grid3D,
+    MultiDimensionalPotential,
+    InfiniteSquareWell2D,
+    IsotropicHarmonicOscillator2D,
+    AnisotropicHarmonicOscillator2D,
+    DoubleWell2D,
+    FiniteBarrier2D,
+    InfiniteCubicBox3D,
+    IsotropicHarmonicOscillator3D,
+    AnisotropicHarmonicOscillator3D,
+    RadialCoulombSoftCore3D,
+    MultiDimensionalSolverConfig,
+    EigenvalueSolver2D,
+    EigenvalueSolver3D,
+    MultiDimensionalObservableEngine,
+    MultiDimensionalVerificationAdapter
+)
+from .reliability import (
+    VerificationStatus,
+    ScientificVerificationEngine,
+    ScientificReport
+)
+from .laboratory import QuantumExperiment
+from .research import (
+    WorkflowStage,
+    WorkflowBuilder,
+    WorkflowExecutor,
+    ResearchWorkflow
+)
+
+_logger = get_logger("api")
+
+
+@dataclass
+class QuantumConfiguration:
+    """Unified, validated configuration for 1D, 2D, and 3D quantum simulations."""
+    dimension: Literal[1, 2, 3] = 1
+    potential: Union[str, Potential, MultiDimensionalPotential] = "harmonic_oscillator"
+    mass: float = 1.0
+    hbar: float = 1.0
+    omega: float = 1.0
+    unit_system: Literal["dimensionless", "si"] = "dimensionless"
+    domain: Optional[Tuple[Tuple[float, float], ...]] = None
+    grid_points: Optional[Union[int, Tuple[int, ...]]] = None
+    boundary_condition: Literal["dirichlet", "neumann", "periodic"] = "dirichlet"
+    accuracy_order: int = 2
+    potential_params: Dict[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        if self.dimension not in (1, 2, 3):
+            raise InvalidGridError(f"dimension must be 1, 2, or 3. Received: {self.dimension}")
+        if not math.isfinite(self.mass) or self.mass <= 0.0:
+            raise InvalidPhysicalParameterError(f"mass must be finite and > 0. Received: {self.mass}")
+        if not math.isfinite(self.hbar) or self.hbar <= 0.0:
+            raise InvalidPhysicalParameterError(f"hbar must be finite and > 0. Received: {self.hbar}")
+        if not math.isfinite(self.omega) or self.omega <= 0.0:
+            raise InvalidPhysicalParameterError(f"omega must be finite and > 0. Received: {self.omega}")
+        if self.unit_system not in ("dimensionless", "si"):
+            raise InvalidPhysicalParameterError(f"unit_system must be 'dimensionless' or 'si'.")
+        if self.accuracy_order not in (2, 4):
+            raise InvalidPhysicalParameterError(f"accuracy_order must be 2 or 4. Received: {self.accuracy_order}")
+
+    def to_dict(self) -> Dict[str, Any]:
+        pot_repr = self.potential if isinstance(self.potential, str) else self.potential.__class__.__name__
+        return {
+            "version": __version__,
+            "dimension": self.dimension,
+            "potential": pot_repr,
+            "mass": self.mass,
+            "hbar": self.hbar,
+            "omega": self.omega,
+            "unit_system": self.unit_system,
+            "domain": self.domain,
+            "grid_points": self.grid_points,
+            "boundary_condition": self.boundary_condition,
+            "accuracy_order": self.accuracy_order,
+            "potential_params": dict(self.potential_params)
+        }
+
+
+class QuantumSystem:
+    """Encapsulates a validated physical potential and compatible 1D, 2D, or 3D spatial grid."""
+
+    def __init__(self, configuration: QuantumConfiguration):
+        self.configuration = configuration
+        self.dimension = configuration.dimension
+        self.potential_name, self.potential = self._resolve_potential(configuration)
+        self.grid = self._resolve_grid(configuration, self.potential_name)
+
+    @staticmethod
+    def _resolve_potential(cfg: QuantumConfiguration) -> Tuple[str, Union[Potential, MultiDimensionalPotential]]:
+        if isinstance(cfg.potential, (Potential, MultiDimensionalPotential)):
+            if isinstance(cfg.potential, MultiDimensionalPotential) and cfg.potential.dimensions != cfg.dimension:
+                raise InvalidPotentialError(
+                    f"Potential dimension ({cfg.potential.dimensions}D) != configuration dimension ({cfg.dimension}D)."
+                )
+            if isinstance(cfg.potential, Potential) and cfg.dimension != 1:
+                raise InvalidPotentialError(
+                    f"1D Potential '{cfg.potential.__class__.__name__}' cannot be used with dimension={cfg.dimension}."
+                )
+            return cfg.potential.__class__.__name__.lower(), cfg.potential
+
+        key = str(cfg.potential).strip().lower()
+        p = dict(cfg.potential_params)
+
+        if cfg.dimension == 1:
+            if key in ("harmonic_oscillator", "qho"):
+                return "harmonic_oscillator", HarmonicOscillator(
+                    mass=cfg.mass, omega=cfg.omega, center=float(p.get("center", 0.0)), unit_system=cfg.unit_system
+                )
+            if key in ("infinite_square_well", "isw", "box"):
+                return "infinite_square_well", InfiniteSquareWell(
+                    width=float(p.get("width", 1.0)), center=float(p.get("center", 0.5)), unit_system=cfg.unit_system
+                )
+            if key in ("finite_square_well", "finite_potential_well"):
+                return "finite_square_well", FiniteSquareWell(
+                    depth=float(p.get("depth", 12.0)), width=float(p.get("width", 2.0)),
+                    center=float(p.get("center", 0.0)), unit_system=cfg.unit_system
+                )
+            if key in ("double_well", "double_well_potential"):
+                return "double_well", DoubleWell(
+                    a=float(p.get("a", 0.5)), b=float(p.get("b", 2.0)), c=float(p.get("c", 0.0)),
+                    unit_system=cfg.unit_system
+                )
+            if key == "morse":
+                return "morse", MorsePotential(
+                    dissociation_energy=float(p.get("dissociation_energy", 8.0)),
+                    width_parameter=float(p.get("width_parameter", 0.5)),
+                    equilibrium_position=float(p.get("equilibrium_position", 0.0)),
+                    unit_system=cfg.unit_system
+                )
+            if key in ("poschl_teller", "poeschl_teller"):
+                return "poschl_teller", PoschlTellerPotential(
+                    depth=float(p.get("depth", 4.0)), alpha=float(p.get("alpha", 1.0)), unit_system=cfg.unit_system
+                )
+            if key in ("anharmonic", "quartic_anharmonic"):
+                return "quartic_anharmonic", QuarticAnharmonicOscillator(
+                    quadratic_coeff=float(p.get("quadratic_coeff", 0.5 * cfg.mass * cfg.omega ** 2)),
+                    quartic_coeff=float(p.get("quartic_coeff", 0.1)),
+                    unit_system=cfg.unit_system
+                )
+            if key == "periodic":
+                return "periodic", PeriodicPotential(
+                    amplitude=float(p.get("amplitude", 2.0)), period=float(p.get("period", 2.0)),
+                    unit_system=cfg.unit_system
+                )
+            if key == "barrier":
+                return "barrier", BarrierPotential(
+                    height=float(p.get("height", 5.0)), width=float(p.get("width", 1.0)),
+                    center=float(p.get("center", 0.0)), unit_system=cfg.unit_system
+                )
+            if key == "step":
+                return "step", StepPotential(
+                    step_position=float(p.get("step_position", 0.0)),
+                    left_height=float(p.get("left_height", 0.0)),
+                    right_height=float(p.get("right_height", 3.0)),
+                    unit_system=cfg.unit_system
+                )
+            if key in ("coulomb", "coulomb_like"):
+                return "coulomb_like", CoulombLikePotential(
+                    strength=float(p.get("strength", 1.0)), softening=float(p.get("softening", 0.2)),
+                    unit_system=cfg.unit_system
+                )
+            if key == "free_particle":
+                return "free_particle", FreeParticle(unit_system=cfg.unit_system)
+            raise InvalidPotentialError(f"Unknown 1D potential '{cfg.potential}'.")
+
+        if cfg.dimension == 2:
+            if key in ("harmonic_oscillator", "harmonic_oscillator_2d", "isotropic_harmonic_oscillator"):
+                return "harmonic_oscillator_2d", IsotropicHarmonicOscillator2D(
+                    mass=cfg.mass, omega=cfg.omega, unit_system=cfg.unit_system
+                )
+            if key in ("anisotropic_harmonic_oscillator", "anisotropic_harmonic_oscillator_2d"):
+                return "anisotropic_harmonic_oscillator_2d", AnisotropicHarmonicOscillator2D(
+                    mass=cfg.mass,
+                    omega_x=float(p.get("omega_x", cfg.omega)),
+                    omega_y=float(p.get("omega_y", 1.5 * cfg.omega)),
+                    unit_system=cfg.unit_system
+                )
+            if key in ("infinite_square_well", "infinite_square_well_2d", "box"):
+                lx = float(p.get("lx", 1.0))
+                ly = float(p.get("ly", 1.0))
+                center = tuple(p.get("center", (0.5 * lx, 0.5 * ly)))
+                return "infinite_square_well_2d", InfiniteSquareWell2D(
+                    lx=lx, ly=ly, center=center, unit_system=cfg.unit_system  # type: ignore[arg-type]
+                )
+            if key in ("double_well", "double_well_2d"):
+                return "double_well_2d", DoubleWell2D(
+                    a=float(p.get("a", 0.5)), b=float(p.get("b", 2.0)),
+                    ky=float(p.get("ky", 1.0)), coupling=float(p.get("coupling", 0.0)),
+                    unit_system=cfg.unit_system
+                )
+            if key in ("finite_barrier", "finite_barrier_2d"):
+                return "finite_barrier_2d", FiniteBarrier2D(
+                    height=float(p.get("height", 5.0)),
+                    width_x=float(p.get("width_x", 1.0)),
+                    width_y=float(p.get("width_y", 1.0)),
+                    unit_system=cfg.unit_system
+                )
+            raise InvalidPotentialError(f"Unknown 2D potential '{cfg.potential}'.")
+
+        # 3D potentials
+        if key in ("harmonic_oscillator", "harmonic_oscillator_3d"):
+            return "harmonic_oscillator_3d", IsotropicHarmonicOscillator3D(
+                mass=cfg.mass, omega=cfg.omega, unit_system=cfg.unit_system
+            )
+        if key in ("anisotropic_harmonic_oscillator", "anisotropic_harmonic_oscillator_3d"):
+            return "anisotropic_harmonic_oscillator_3d", AnisotropicHarmonicOscillator3D(
+                mass=cfg.mass,
+                omega_x=float(p.get("omega_x", cfg.omega)),
+                omega_y=float(p.get("omega_y", 1.2 * cfg.omega)),
+                omega_z=float(p.get("omega_z", 1.5 * cfg.omega)),
+                unit_system=cfg.unit_system
+            )
+        if key in ("infinite_cubic_box", "infinite_cubic_box_3d", "infinite_square_well", "box"):
+            lx = float(p.get("lx", 1.0))
+            ly = float(p.get("ly", 1.0))
+            lz = float(p.get("lz", 1.0))
+            center = tuple(p.get("center", (0.5 * lx, 0.5 * ly, 0.5 * lz)))
+            return "infinite_cubic_box_3d", InfiniteCubicBox3D(
+                lx=lx, ly=ly, lz=lz, center=center, unit_system=cfg.unit_system  # type: ignore[arg-type]
+            )
+        if key in ("radial_coulomb", "radial_coulomb_3d", "coulomb"):
+            return "radial_coulomb_3d", RadialCoulombSoftCore3D(
+                strength=float(p.get("strength", 1.0)), softening=float(p.get("softening", 0.3)),
+                unit_system=cfg.unit_system
+            )
+        raise InvalidPotentialError(f"Unknown 3D potential '{cfg.potential}'.")
+
+    @staticmethod
+    def _resolve_grid(cfg: QuantumConfiguration, pot_name: str) -> Union[SpatialGrid, Grid2D, Grid3D]:
+        bc_map = {
+            "dirichlet": BoundaryCondition.DIRICHLET,
+            "neumann": BoundaryCondition.NEUMANN,
+            "periodic": BoundaryCondition.PERIODIC
+        }
+        bc = bc_map[cfg.boundary_condition]
+        is_box = "well" in pot_name and "finite" not in pot_name and "double" not in pot_name or "box" in pot_name
+
+        if cfg.dimension == 1:
+            dom = cfg.domain[0] if cfg.domain is not None else ((0.0, 1.0) if is_box else (-8.0, 8.0))
+            pts = int(cfg.grid_points) if isinstance(cfg.grid_points, int) else (
+                int(cfg.grid_points[0]) if cfg.grid_points is not None else 250
+            )
+            return SpatialGrid(dom[0], dom[1], pts, boundary_condition=bc)
+
+        if cfg.dimension == 2:
+            default_dom = ((0.0, 1.0), (0.0, 1.0)) if is_box else ((-6.0, 6.0), (-6.0, 6.0))
+            dom = cfg.domain if cfg.domain is not None else default_dom
+            if isinstance(cfg.grid_points, int):
+                nx = ny = cfg.grid_points
+            elif cfg.grid_points is not None:
+                nx, ny = int(cfg.grid_points[0]), int(cfg.grid_points[1])
+            else:
+                nx = ny = 35
+            return Grid2D(dom[0], dom[1], nx=nx, ny=ny, boundary_conditions=(bc, bc))
+
+        default_dom3 = ((0.0, 1.0), (0.0, 1.0), (0.0, 1.0)) if is_box else ((-4.5, 4.5), (-4.5, 4.5), (-4.5, 4.5))
+        dom3 = cfg.domain if cfg.domain is not None else default_dom3
+        if isinstance(cfg.grid_points, int):
+            nx = ny = nz = cfg.grid_points
+        elif cfg.grid_points is not None:
+            nx, ny, nz = int(cfg.grid_points[0]), int(cfg.grid_points[1]), int(cfg.grid_points[2])
+        else:
+            nx = ny = nz = 15
+        return Grid3D(dom3[0], dom3[1], dom3[2], nx=nx, ny=ny, nz=nz, boundary_conditions=(bc, bc, bc))
+
+
+class QuantumResult:
+    """
+    Standardized result object returned by `QuantumSimulation.solve(...)` and
+    `QuantumSolver.solve(...)` with real plotting, verification, analysis, and export methods.
+    """
+
+    def __init__(
+        self,
+        system: QuantumSystem,
+        energies: np.ndarray,
+        wavefunctions: List[Any],
+        raw_result: Any,
+        solver_info: Dict[str, Any]
+    ):
+        self.system = system
+        self.dimension = system.dimension
+        self.energies = np.asarray(energies, dtype=np.float64)
+        self.wavefunctions = list(wavefunctions)
+        self.raw_result = raw_result
+        self.solver_info = dict(solver_info)
+        self._verification_report: Optional[ScientificReport] = None
+
+    @property
+    def ground_energy(self) -> float:
+        return float(self.energies[0])
+
+    def verify(
+        self,
+        profile: Literal["strict", "standard", "approximate"] = "standard"
+    ) -> ScientificReport:
+        """Runs Milestone 21 independent verification and returns a `ScientificReport`."""
+        cfg = self.system.configuration
+        if self.dimension == 1:
+            verifier = ScientificVerificationEngine(profile=profile)
+            params = dict(cfg.potential_params)
+            params.update({"mass": cfg.mass, "hbar": cfg.hbar, "omega": cfg.omega})
+            self._verification_report = verifier.verify_bound_states(
+                model_name=self.system.potential_name,
+                grid=self.system.grid,  # type: ignore[arg-type]
+                potential=self.system.potential,  # type: ignore[arg-type]
+                energies=self.energies,
+                wavefunctions=self.wavefunctions,
+                model_params=params,
+                solver_config=self.solver_info,
+                accuracy_order=cfg.accuracy_order
+            )
+        else:
+            adapter = MultiDimensionalVerificationAdapter(profile=profile)
+            self._verification_report = adapter.verify_result(
+                model_name=self.system.potential_name,
+                result=self.raw_result,
+                model_params={"mass": cfg.mass, "hbar": cfg.hbar, "omega": cfg.omega}
+            )
+        return self._verification_report
+
+    def analyze(self, state_index: int = 0) -> Dict[str, Any]:
+        """Runs `QuantumAnalysis` observables on the selected eigenstate."""
+        return QuantumAnalysis.analyze_state(self, state_index=state_index)
+
+    def plot_wavefunctions(
+        self,
+        component: Literal["real", "imag", "abs", "density", "complex"] = "density",
+        backend: Literal["matplotlib", "plotly"] = "matplotlib",
+        state_index: int = 0
+    ) -> Tuple[Any, Dict[str, Any]]:
+        """Plots 1D, 2D, or 3D wavefunctions using Milestone 20/23 visualizers (lazy-loaded)."""
+        try:
+            from .visualization import VisualizationEngine, PlotConfiguration
+            from .multidim.visualization import MultiDimensionalVisualizer
+        except ImportError as exc:
+            raise ExportError(
+                "Optional visualization packages (`matplotlib`/`plotly`) are required for plotting. "
+                "Install with `pip install '.[viz]'`."
+            ) from exc
+
+        viz = VisualizationEngine(PlotConfiguration(backend=backend))
+        if self.dimension == 1:
+            return viz.wavefunctions.plot_wavefunction(self.wavefunctions, component=component, backend=backend)
+        if self.dimension == 2:
+            md_viz = MultiDimensionalVisualizer(viz.plot_manager)
+            comp2 = "density" if component == "complex" else component
+            return md_viz.plot_2d_density_heatmap(self.wavefunctions[state_index], component=comp2, backend=backend)  # type: ignore[arg-type]
+        md_viz = MultiDimensionalVisualizer(viz.plot_manager)
+        return md_viz.plot_3d_slices(self.wavefunctions[state_index], backend=backend)
+
+    def plot_energy_spectrum(
+        self,
+        backend: Literal["matplotlib", "plotly"] = "matplotlib"
+    ) -> Tuple[Any, Dict[str, Any]]:
+        """Plots the discrete energy spectrum (with potential overlay in 1D)."""
+        try:
+            from .visualization import VisualizationEngine, PlotConfiguration
+        except ImportError as exc:
+            raise ExportError(
+                "Optional visualization packages (`matplotlib`/`plotly`) are required for plotting."
+            ) from exc
+
+        viz = VisualizationEngine(PlotConfiguration(backend=backend))
+        if self.dimension == 1:
+            return viz.eigenstates.plot_eigenstates_on_potential(
+                self.system.grid,  # type: ignore[arg-type]
+                self.system.potential,  # type: ignore[arg-type]
+                self.wavefunctions,
+                backend=backend
+            )
+
+        # 2D/3D bar/level spectrum plot
+        cfg = viz.config
+        indices = list(range(len(self.energies)))
+        if backend == "matplotlib":
+            fig, ax = viz.figures.create_figure(cfg)
+            for idx, e_val in enumerate(self.energies):
+                ax.hlines(float(e_val), idx - 0.35, idx + 0.35, colors="#1f77b4", linewidth=2.8)
+            ax.scatter(indices, self.energies, color="#d62728", zorder=4)
+            viz.plot_manager.style_matplotlib_axis(
+                ax, title=f"{self.dimension}D Energy Spectrum ({self.system.potential_name})",
+                xlabel="Eigenstate Index $n$", ylabel=cfg.axis_label("E_n", "energy"), legend=False
+            )
+            return fig, {"indices": indices, "energies": self.energies}
+
+        import plotly.graph_objects as go
+        fig = go.Figure(go.Scatter(x=indices, y=self.energies, mode="markers+lines", name="E_n"))
+        viz.plot_manager.apply_plotly_layout(
+            fig, title=f"{self.dimension}D Energy Spectrum ({self.system.potential_name})",
+            xlabel="State Index n", ylabel="Energy E_n"
+        )
+        return fig, {"indices": indices, "energies": self.energies}
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "version": __version__,
+            "configuration": self.system.configuration.to_dict(),
+            "solver_info": self.solver_info,
+            "energies": [float(e) for e in self.energies],
+            "verification": (
+                self._verification_report.to_dict() if self._verification_report is not None else None
+            )
+        }
+
+    def export(self, filepath: Union[str, Path]) -> Path:
+        """Exports simulation results to `.json`, `.csv`, `.npz`, `.md`, or `.html`."""
+        path = Path(filepath)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        ext = path.suffix.lower().lstrip(".")
+
+        if ext == "json":
+            path.write_text(json.dumps(self.to_dict(), indent=4, default=str), encoding="utf-8")
+            return path
+        if ext == "npz":
+            arrays = {"energies": self.energies}
+            if self.wavefunctions:
+                arrays["ground_density"] = self.wavefunctions[0].probability_density
+            np.savez_compressed(path, **arrays)
+            return path
+        if ext == "csv":
+            import csv
+            with path.open("w", newline="", encoding="utf-8") as f:
+                writer = csv.writer(f)
+                writer.writerow(["state_index", "energy"])
+                for idx, e_val in enumerate(self.energies):
+                    writer.writerow([idx, float(e_val)])
+            return path
+        if ext == "md":
+            ver_st = self._verification_report.status.value if self._verification_report else "NOT_RUN"
+            lines = [
+                f"# Quantum Simulation Result ({self.system.potential_name}, {self.dimension}D)",
+                "",
+                f"- **Version:** `{__version__}`",
+                f"- **Verification Status:** `{ver_st}`",
+                f"- **Energies:** `{[round(float(e), 6) for e in self.energies]}`"
+            ]
+            path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            return path
+        raise ExportError(f"Unsupported export extension '.{ext}'. Supported: .json, .csv, .npz, .md.")
+
+
+class QuantumSolver:
+    """Unified stationary solver dispatching transparently to 1D, 2D, and 3D engines."""
+
+    @staticmethod
+    def solve(system: QuantumSystem, number_of_states: int = 5) -> QuantumResult:
+        if not isinstance(number_of_states, int) or number_of_states < 1:
+            raise InvalidPhysicalParameterError(f"number_of_states must be an integer >= 1. Received: {number_of_states}")
+        cfg = system.configuration
+        _logger.info(
+            "Solving %dD system '%s' for %d eigenstate(s).",
+            system.dimension, system.potential_name, number_of_states
+        )
+
+        if system.dimension == 1:
+            opt = OptimizationEngine(
+                OptimizationConfig(
+                    accuracy_order=cfg.accuracy_order,
+                    enable_cache=False,
+                    monitor_performance=False,
+                    run_stability_check=True
+                )
+            )
+            res = opt.solve_system(
+                system.grid,  # type: ignore[arg-type]
+                system.potential,  # type: ignore[arg-type]
+                num_eigenvalues=number_of_states,
+                mass=cfg.mass,
+                hbar=cfg.hbar,
+                unit_system=cfg.unit_system
+            )
+            return QuantumResult(
+                system=system,
+                energies=res.energies,
+                wavefunctions=res.wavefunctions,
+                raw_result=res,
+                solver_info={"engine": "OptimizationEngine", "accuracy_order": cfg.accuracy_order}
+            )
+
+        s_cfg = MultiDimensionalSolverConfig(
+            num_eigenvalues=number_of_states,
+            accuracy_order=cfg.accuracy_order
+        )
+        if system.dimension == 2:
+            res2 = EigenvalueSolver2D(s_cfg).solve(
+                system.grid, system.potential, mass=cfg.mass, hbar=cfg.hbar  # type: ignore[arg-type]
+            )
+            return QuantumResult(
+                system=system,
+                energies=res2.energies,
+                wavefunctions=res2.wavefunctions,
+                raw_result=res2,
+                solver_info={"engine": "EigenvalueSolver2D", "method": res2.method_used, "matrix_dimension": res2.matrix_dimension}
+            )
+
+        res3 = EigenvalueSolver3D(s_cfg).solve(
+            system.grid, system.potential, mass=cfg.mass, hbar=cfg.hbar  # type: ignore[arg-type]
+        )
+        return QuantumResult(
+            system=system,
+            energies=res3.energies,
+            wavefunctions=res3.wavefunctions,
+            raw_result=res3,
+            solver_info={"engine": "EigenvalueSolver3D", "method": res3.method_used, "matrix_dimension": res3.matrix_dimension}
+        )
+
+
+class QuantumAnalysis:
+    """High-level observable and uncertainty analyzer for 1D, 2D, and 3D QuantumResults."""
+
+    @staticmethod
+    def analyze_state(result: QuantumResult, state_index: int = 0) -> Dict[str, Any]:
+        if state_index < 0 or state_index >= len(result.wavefunctions):
+            raise IndexError(f"state_index {state_index} out of bounds for {len(result.wavefunctions)} state(s).")
+        cfg = result.system.configuration
+        wf = result.wavefunctions[state_index]
+
+        if result.dimension == 1:
+            obs_eng = ObservableEngine(
+                result.system.grid,  # type: ignore[arg-type]
+                mass=cfg.mass,
+                hbar=cfg.hbar,
+                accuracy_order=cfg.accuracy_order
+            )
+            ex = obs_eng.expectation_x(wf)
+            ep = obs_eng.expectation_p(wf)
+            unc = UncertaintyAnalyzer(obs_eng).analyze(wf)
+            return {
+                "dimension": 1,
+                "state_index": state_index,
+                "energy": float(wf.energy),
+                "expectation_x": float(ex),
+                "expectation_p": float(ep),
+                "delta_x": float(unc.delta_x),
+                "delta_p": float(unc.delta_p),
+                "uncertainty_product": float(unc.uncertainty_product),
+                "heisenberg_satisfied": bool(unc.heisenberg_satisfied)
+            }
+
+        rep = MultiDimensionalObservableEngine.analyze(
+            wf,
+            result.system.potential,  # type: ignore[arg-type]
+            mass=cfg.mass,
+            hbar=cfg.hbar,
+            accuracy_order=cfg.accuracy_order
+        )
+        return {
+            "dimension": result.dimension,
+            "state_index": state_index,
+            "energy": float(wf.energy),
+            "expectation_position": rep.expectation_position,
+            "variance_position": rep.variance_position,
+            "expectation_momentum": rep.expectation_momentum,
+            "kinetic_energy": rep.kinetic_energy,
+            "potential_energy": rep.potential_energy,
+            "total_energy": rep.total_energy,
+            "angular_momentum": rep.expectation_angular_momentum
+        }
+
+
+class QuantumSimulation:
+    """
+    Primary v1.0.0 user-facing entry point for 1D, 2D, and 3D simulations.
+
+    Example:
+        from schrodinger_solver import QuantumSimulation
+        sim = QuantumSimulation(dimension=1, potential="harmonic_oscillator", mass=1.0, omega=1.0)
+        result = sim.solve(number_of_states=5)
+        result.verify()
+        result.export("results.json")
+    """
+
+    def __init__(
+        self,
+        dimension: Literal[1, 2, 3] = 1,
+        potential: Union[str, Potential, MultiDimensionalPotential] = "harmonic_oscillator",
+        mass: float = 1.0,
+        omega: float = 1.0,
+        hbar: float = 1.0,
+        unit_system: Literal["dimensionless", "si"] = "dimensionless",
+        domain: Optional[Tuple[Tuple[float, float], ...]] = None,
+        grid_points: Optional[Union[int, Tuple[int, ...]]] = None,
+        boundary_condition: Literal["dirichlet", "neumann", "periodic"] = "dirichlet",
+        accuracy_order: int = 2,
+        **potential_params: Any
+    ):
+        self.configuration = QuantumConfiguration(
+            dimension=dimension,
+            potential=potential,
+            mass=mass,
+            hbar=hbar,
+            omega=omega,
+            unit_system=unit_system,
+            domain=domain,
+            grid_points=grid_points,
+            boundary_condition=boundary_condition,
+            accuracy_order=accuracy_order,
+            potential_params=potential_params
+        )
+        self.system = QuantumSystem(self.configuration)
+
+    def solve(self, number_of_states: int = 5) -> QuantumResult:
+        return QuantumSolver.solve(self.system, number_of_states=number_of_states)
+
+
+class QuantumResearchWorkflow:
+    """Public v1.0.0 facade wrapping Milestone 24's 13-stage ResearchWorkflow."""
+
+    def __init__(self, name: str):
+        self._builder = WorkflowBuilder(name)
+        self._executor = WorkflowExecutor()
+        self._workflow: Optional[ResearchWorkflow] = None
+
+    def configure_default_stages(self, handlers: Dict[WorkflowStage, Any]) -> "QuantumResearchWorkflow":
+        self._builder.chain_default_13_stages(handlers=handlers)
+        return self
+
+    def run(self, resume: bool = False) -> Tuple[bool, ResearchWorkflow]:
+        if self._workflow is None:
+            self._workflow = self._builder.build()
+        ok = self._executor.execute(self._workflow, resume=resume)
+        return ok, self._workflow
