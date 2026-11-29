@@ -1,0 +1,155 @@
+from .orchestrator import (
+    SimulationTask,
+    SimulationConfigurationManager,
+    SimulationDependencyResolver,
+    SimulationExecutionEngine,
+    SimulationPipeline,
+    SimulationResultManager,
+    QuantumSimulationOrchestrator
+)
+from .workflow import (
+    WorkflowStage,
+    WorkflowDependency,
+    WorkflowValidator,
+    WorkflowExecutionMonitor,
+    ResearchWorkflow,
+    WorkflowBuilder,
+    WorkflowExecutor,
+    WorkflowHistoryManager
+)
+from .sweeps import (
+    AdvancedSweepSpec,
+    AdaptiveSweepConfig,
+    AdvancedParameterSweepResult,
+    AdvancedParameterSweepEngine
+)
+from .optimization import (
+    OptimizationHistoryPoint,
+    ScientificOptimizationResult,
+    ScientificParameterOptimizer
+)
+from .sensitivity import (
+    ParameterSensitivityEntry,
+    LocalSensitivityResult,
+    UncertaintyPropagationResult,
+    GridSensitivityResult,
+    ToleranceSensitivityResult,
+    SensitivityUncertaintyAnalyzer
+)
+from .state_dynamics import (
+    UnifiedStateDynamicsReport,
+    AdvancedStateDynamicsAnalyzer
+)
+from .datasets import (
+    DATASET_SCHEMA_VERSION,
+    DatasetMetadata,
+    QuantumDataset,
+    DatasetValidator,
+    DatasetExporter,
+    DatasetImporter,
+    DatasetVersionManager,
+    DatasetManager
+)
+from .performance import (
+    AccelerationCapabilities,
+    WorkloadProfile,
+    ScalingBenchmarkReport,
+    ScientificPerformanceEngine
+)
+from .reproducibility import (
+    RESEARCH_PLATFORM_VERSION,
+    EnvironmentSnapshot,
+    ConfigurationHasher,
+    SimulationManifest,
+    IntegrityCheckReport,
+    ResultIntegrityChecker,
+    ReproducibilityManager
+)
+from .reporting import (
+    ScientificResearchReport,
+    ResearchSummaryGenerator,
+    ResultComparisonEngine,
+    ScientificFigureCollector,
+    ResearchReportBuilder,
+    ReportExporter,
+    ResearchVisualizationEngine,
+    ResearchWorkbench
+)
+from .examples import (
+    example_1_harmonic_oscillator_frequency_study,
+    example_2_tunneling_vs_barrier_height,
+    example_3_double_well_parameter_optimization,
+    example_4_gaussian_wavepacket_evolution,
+    example_5_thermal_harmonic_oscillator,
+    example_6_2d_harmonic_oscillator_study,
+    example_7_3d_cubic_box_convergence,
+    run_all_research_examples
+)
+
+__all__ = [
+    "SimulationTask",
+    "SimulationConfigurationManager",
+    "SimulationDependencyResolver",
+    "SimulationExecutionEngine",
+    "SimulationPipeline",
+    "SimulationResultManager",
+    "QuantumSimulationOrchestrator",
+    "WorkflowStage",
+    "WorkflowDependency",
+    "WorkflowValidator",
+    "WorkflowExecutionMonitor",
+    "ResearchWorkflow",
+    "WorkflowBuilder",
+    "WorkflowExecutor",
+    "WorkflowHistoryManager",
+    "AdvancedSweepSpec",
+    "AdaptiveSweepConfig",
+    "AdvancedParameterSweepResult",
+    "AdvancedParameterSweepEngine",
+    "OptimizationHistoryPoint",
+    "ScientificOptimizationResult",
+    "ScientificParameterOptimizer",
+    "ParameterSensitivityEntry",
+    "LocalSensitivityResult",
+    "UncertaintyPropagationResult",
+    "GridSensitivityResult",
+    "ToleranceSensitivityResult",
+    "SensitivityUncertaintyAnalyzer",
+    "UnifiedStateDynamicsReport",
+    "AdvancedStateDynamicsAnalyzer",
+    "DATASET_SCHEMA_VERSION",
+    "DatasetMetadata",
+    "QuantumDataset",
+    "DatasetValidator",
+    "DatasetExporter",
+    "DatasetImporter",
+    "DatasetVersionManager",
+    "DatasetManager",
+    "AccelerationCapabilities",
+    "WorkloadProfile",
+    "ScalingBenchmarkReport",
+    "ScientificPerformanceEngine",
+    "RESEARCH_PLATFORM_VERSION",
+    "EnvironmentSnapshot",
+    "ConfigurationHasher",
+    "SimulationManifest",
+    "IntegrityCheckReport",
+    "ResultIntegrityChecker",
+    "ReproducibilityManager",
+    "ScientificResearchReport",
+    "ResearchSummaryGenerator",
+    "ResultComparisonEngine",
+    "ScientificFigureCollector",
+    "ResearchReportBuilder",
+    "ReportExporter",
+    "ResearchVisualizationEngine",
+    "ResearchWorkbench",
+    "example_1_harmonic_oscillator_frequency_study",
+    "example_2_tunneling_vs_barrier_height",
+    "example_3_double_well_parameter_optimization",
+    "example_4_gaussian_wavepacket_evolution",
+    "example_5_thermal_harmonic_oscillator",
+    "example_6_2d_harmonic_oscillator_study",
+    "example_7_3d_cubic_box_convergence",
+    "run_all_research_examples"
+]
