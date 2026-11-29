@@ -16,3 +16,10 @@ git clone [https://github.com/debo-flow/Schrodinger-Equation-Solver.git](https:/
 cd Schrodinger-Equation-Solver
 pip install -e ".[dev]"
 pytest
+```
+
+## Pull Request Checklist
+- [ ] Type hints and clear docstrings added for all public classes and methods.
+- [ ] Independent analytical or high-precision reference tests added for new physics/numerical code.
+- [ ] All existing tests across `tests/` pass locally with `pytest`.
+- [ ] Documentation updated in `docs/` and `README.md` without documenting unimplemented features.
