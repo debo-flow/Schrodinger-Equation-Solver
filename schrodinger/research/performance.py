@@ -1,9 +1,9 @@
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass, field, asdict
 import importlib.util
 import time
 import tracemalloc
-from typing import Any, Callable, Dict, List, Optional, Sequence
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 import numpy as np
 from scipy import linalg
 
@@ -45,11 +45,7 @@ class WorkloadProfile:
     elapsed_seconds: float
     peak_memory_mb: float
     sparse_nnz: Optional[int] = None
-    extra: Dict[str, Any] = None  # type: ignore[assignment]
-
-    def __post_init__(self) -> None:
-        if self.extra is None:
-            self.extra = {}
+    extra: Dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
