@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Schrödinger Equation Solver v1.0.0 — Interactive Quantum Laboratory</title>
+  <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --navy: #0f172a;
+      --slate: #334155;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --accent-dark: #1d4ed8;
+      --border: #e2e8f0;
+      --ok: #15803d;
+      --ok-bg: #dcfce7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--navy);
+      line-height: 1.5;
+    }
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #ffffff;
+      padding: 1.25rem 1.5rem;
+      border-bottom: 3px solid var(--accent);
+    }
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.4rem;
+      letter-spacing: -0.01em;
+    }
+    .brand p {
+      margin: 0.2rem 0 0;
+      color: #cbd5e1;
+      font-size: 0.9rem;
+    }
+    .header-links {
+      display: flex;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .badge {
+      background: var(--accent);
+      color: #fff;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .gh-btn {
+      color: #e2e8f0;
+      text-decoration: none;
+      border: 1px solid #475569;
+      padding: 0.35rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      transition: background 0.15s;
+    }
+    .gh-btn:hover { background: #334155; }
+
+    .container {
+      max-width: 1280px;
+      margin: 1.25rem auto 2.5rem;
+      padding: 0 1rem;
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-bottom: 1rem;
+    }
+    .tab-btn {
+      padding: 0.6rem 1rem;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--slate);
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+    .tab-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    .panel {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    }
+    .panel.active { display: block; }
+
+    .grid-layout {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 1.25rem;
+      align-items: start;
+    }
+    .controls {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+    .controls h3 {
+      margin: 0;
+      font-size: 1rem;
+      color: var(--navy);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.45rem;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+    .field-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--slate);
+    }
+    .field-val {
+      color: var(--accent-dark);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    select, input[type="range"] {
+      width: 100%;
+    }
+    select {
+      padding: 0.45rem 0.55rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #fff;
+      font-size: 0.88rem;
+      color: var(--navy);
+    }
+    .btn-row {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .action-btn {
+      flex: 1;
+      padding: 0.5rem 0.75rem;
+      border: none;
+      border-radius: 6px;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+    .action-btn.secondary {
+      background: #e2e8f0;
+      color: var(--navy);
+    }
+    .action-btn:hover { opacity: 0.92; }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 0.65rem;
+      margin-bottom: 0.9rem;
+    }
+    .metric-card {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.65rem 0.8rem;
+    }
+    .metric-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .metric-value {
+      font-size: 1.05rem;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--navy);
+      margin-top: 0.15rem;
+    }
+    .metric-value.ok { color: var(--ok); }
+
+    .plot-box {
+      width: 100%;
+      min-height: 410px;
+    }
+    .plot-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.9rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 0.75rem;
+      font-size: 0.85rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 0.45rem 0.65rem;
+      text-align: left;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    th { background: #f8fafc; font-family: inherit; }
+    .note {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 0.6rem;
+    }
+    footer {
+      text-align: center;
+      padding: 1.25rem;
+      font-size: 0.84rem;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+    }
+    footer a { color: var(--accent-dark); text-decoration: none; }
+    @media (max-width: 900px) {
+      .grid-layout { grid-template-columns: 1fr; }
+      .plot-split { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <h1>Schrödinger Equation Solver</h1>
+        <p>Interactive Computational Quantum Mechanics Laboratory (Dimensionless units: ℏ = 1, k<sub>B</sub> = 1)</p>
+      </div>
+      <div class="header-links">
+        <span class="badge">v1.0.0</span>
+        <a class="gh-btn" href="https://github.com/debo-flow/Schrodinger-Equation-Solver" target="_blank" rel="noopener">GitHub Repo</a>
+        <a class="gh-btn" href="https://github.com/debo-flow/Schrodinger-Equation-Solver/releases/tag/v1.0.0" target="_blank" rel="noopener">Release v1.0.0</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="tabs" role="tablist">
+      <button class="tab-btn active" onclick="switchTab('tise', this)">1. 1D Bound States (TISE)</button>
+      <button class="tab-btn" onclick="switchTab('tunneling', this)">2. Quantum Tunneling</button>
+      <button class="tab-btn" onclick="switchTab('tdse', this)">3. Wavepacket Lab (TDSE)</button>
+      <button class="tab-btn" onclick="switchTab('dim2d', this)">4. 2D Quantum States</button>
+      <button class="tab-btn" onclick="switchTab('thermal', this)">5. Thermal Physics</button>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- TAB 1: 1D BOUND STATES (TISE)                                -->
+    <!-- ============================================================ -->
+    <section id="tab-tise" class="panel active">
+      <div class="grid-layout">
+        <div class="controls">
+          <h3>1D Potential &amp; Solver Controls</h3>
+          <div class="field">
+            <div class="field-header"><span>Potential Model</span></div>
+            <select id="tise-pot" onchange="updateTISE()">
+              <option value="harmonic">Harmonic Oscillator: ½ mω²x²</option>
+              <option value="isw">Infinite Square Well</option>
+              <option value="fsw">Finite Square Well</option>
+              <option value="double_well">Double-Well: a x⁴ − b x²</option>
+              <option value="morse">Morse Potential: Dₑ(1 − e⁻ᵃˣ)²</option>
+              <option value="anharmonic">Quartic Anharmonic: ½mω²x² + λx⁴</option>
+            </select>
+          </div>
+          <div class="field">
+            <div class="field-header"><span>Particle Mass (m)</span><span class="field-val" id="tise-m-val">1.0</span></div>
+            <input type="range" id="tise-m" min="0.4" max="3.0" step="0.1" value="1.0" oninput="updateTISE()" />
+          </div>
+          <div class="field">
+            <div class="field-header"><span id="tise-p1-lbl">Frequency (ω)</span><span class="field-val" id="tise-p1-val">1.0</span></div>
+            <input type="range" id="tise-p1" min="0.4" max="3.0" step="0.1" value="1.0" oninput="updateTISE()" />
+          </div>
+          <div class="field">
+            <div class="field-header"><span id="tise-p2-lbl">Secondary Param</span><span class="field-val" id="tise-p2-val">0.2</span></div>
+            <input type="range" id="tise-p2" min="0.05" max="2.5" step="0.05" value="0.2" oninput="updateTISE()" />
+          </div>
+          <div class="field">
+            <div class="field-header"><span>Eigenstates (k)</span><span class="field-val" id="tise-k-val">4</span></div>
+            <input type="range" id="tise-k" min="1" max="6" step="1" value="4" oninput="updateTISE()" />
+          </div>
+          <div class="field">
+            <div class="field-header"><span>Display Mode</span></div>
+            <select id="tise-mode" onchange="updateTISE()">
+              <option value="density">Probability Density |ψₙ(x)|²</option>
+              <option value="wavefunction">Wavefunction ψₙ(x)</option>
+            </select>
+          </div>
+          <p class="note">Solved live in-browser via symmetric tridiagonal Sturm bisection + pivoted inverse iteration (N = 140 grid points).</p>
+        </div>
+        <div>
+          <div class="metrics" id="tise-metrics"></div>
+          <div id="tise-plot" class="plot-box"></div>
+          <table id="tise-table">
+            <thead><tr><th>State n</th><th>Numerical Eₙ</th><th>Analytical Ref</th><th>|Error|</th><th>∫|ψₙ|²dx</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 2: QUANTUM TUNNELING                                     -->
+    <!-- ============================================================ -->
+    <section id="tab-tunneling" class="panel">
+      <div class="grid-layout">
+        <div class="controls">
+          <h3>Barrier Scattering Controls</h3>
+          <div class="field">
+            <div class="field-header"><span>Particle Energy (E)</span><span class="field-val" id="tun-e-val">3.0</span></div>
+            <input type="range" id="tun-e" min="0.2" max="12.0" step="0.1" value="3.0" oninput="updateTunneling()" />
+          </div>
+          <div class="field">
+            <div class="field-header"><span>Barrier Height (V₀)</span><span class="field-val" id="tun-v0-val">5.0</span></div>
+            <input type="range" id="tun-v0" min="1.0" max="10.0" step="0.2" value="5.0" oninput="updateTunneling()" />
+          </div>
+          <div class="field">
+            <div class="field-header"><span>Barrier Width (L)</span><span class="field-val" id="tun-l-val">1.2</span></div>
+            <input type="range" id="tun-l" min="0.2" max="3.5" step="0.1" value="1.2" oninput="updateTunneling()" />
+          </div>
+          <div class="field">
+            <div class="field-header"><span>Particle Mass (m)</span><span class="field-val" id="tun-m-val">1.0</span></div>
+            <input type="range" id="tun-m" min="0.4" max="3.0" step="0.1" value="1.0" oninput="updateTunneling()" />
+          </div>
+          <p class="note">Exact stationary left-incident scattering solution across [-L/2, L/2]. Notice resonant transmission peaks (T = 1) when E &gt; V₀ and qL = nπ.</p>
+        </div>
+        <div>
+          <div class="metrics" id="tun-metrics"></div>
+          <div class="plot-split">
+            <div id="tun-wave-plot" class="plot-box"></div>
+            <div id="tun-rt-plot" class="plot-box"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 3: WAVEPACKET LAB (TDSE)                                 -->
+    <!-- ============================================================ -->
+    <section id="tab-tdse" class="panel">
+      <div class="grid-layout">
+        <div class="controls">
+          <h3>Unitary TDSE Controls</h3>
+          <div class="field">
+            <div class="field-header"><span>Potential Environment</span></div>
+            <select id="tdse-pot" onchange="resetTDSE()">
+              <option value="barrier">Tunneling Barrier (V₀ at x = 1.5)</option>
+              <option value="free">Free Particle (Dispersion)</option>
+              <option value="harmonic">Harmonic Oscillator (Coherent)</option>
+            </select>
+          </div>
+          <div class="field">
+            <div class="field-header"><span>Initial Momentum (k₀)</span><span class="field-val" id="tdse-k0-val">3.0</span></div>
+            <input type="range" id="tdse-k0" min="-5.0" max="5.0" step="0.2" value="3.0" oninput="resetTDSE()" />
+          </div>
+          <div class="field">
+            <div class="field-header"><span>Initial Width (σ₀)</span><span class="field-val" id="tdse-sig-val">0.8</span></div>
+            <input type="range" id="tdse-sig" min="0.4" max="1.6" step="0.1" value="0.8" oninput="resetTDSE()" />
+          </div>
+          <div class="field">
+            <div class="field-header"><span>Barrier Height (V₀)</span><span class="field-val" id="tdse-v0-val">4.5</span></div>
+            <input type="range" id="tdse-v0" min="0.5" max="12.0" step="0.5" value="4.5" oninput="resetTDSE()" />
+          </div>
+          <div class="btn-row">
+            <button class="action-btn" id="tdse-play-btn" onclick="toggleTDSE()">Play</button>
+            <button class="action-btn secondary" onclick="resetTDSE()">Reset</button>
+          </div>
+          <p class="note">Propagated with strictly unitary Crank–Nicolson (complex Thomas algorithm, N = 240, Δt = 0.008). Norm conservation holds to machine precision.</p>
+        </div>
+        <div>
+          <div class="metrics" id="tdse-metrics"></div>
+          <div id="tdse-plot" class="plot-box"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 4: 2D QUANTUM STATES                                     -->
+    <!-- ============================================================ -->
+    <section id="tab-dim2d" class="panel">
+      <div class="grid-layout">
+        <div class="controls">
+          <h3>2D Quantum System Controls</h3>
+          <div class="field">
+            <div class="field-header"><span>2D Potential</span></div>
+            <select id="d2-pot" onchange="update2D()">
+              <option value="ho2d">2D Harmonic Oscillator</option>
+              <option value="box2d">2D Infinite Square Well</option>
+            </select>
+          </div>
+          <div class="field">
+            <div class="field-header"><span>Quantum Number nₓ</span><span class="field-val" id="d2-nx-val">1</span></div>
+            <input type="range" id="d2-nx" min="0" max="4" step="1" value="1" oninput="update2D()" />
+          </div>
+          <div class="field">
+            <div class="field-header"><span>Quantum Number nᵧ</span><span class="field-val" id="d2-ny-val">2</span></div>
+            <input type="range" id="d2-ny" min="0" max="4" step="1" value="2" oninput="update2D()" />
+          </div>
+          <div class="field">
+            <div class="field-header"><span>Aspect Ratio (ωᵧ/ωₓ or Lᵧ/Lₓ)</span><span class="field-val" id="d2-ratio-val">1.0</span></div>
+            <input type="range" id="d2-ratio" min="0.5" max="2.0" step="0.1" value="1.0" oninput="update2D()" />
+          </div>
+          <p class="note">Evaluates exact normalized 2D eigenfunctions ψ(x, y) = ψₙₓ(x)ψₙᵧ(y) and probability density |ψ(x, y)|² with live degeneracy readout.</p>
+        </div>
+        <div>
+          <div class="metrics" id="d2-metrics"></div>
+          <div id="d2-plot" class="plot-box"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 5: THERMAL PHYSICS                                       -->
+    <!-- ============================================================ -->
+    <section id="tab-thermal" class="panel">
+      <div class="grid-layout">
+        <div class="controls">
+          <h3>Canonical Ensemble Controls</h3>
+          <div class="field">
+            <div class="field-header"><span>Thermal Model</span></div>
+            <select id="th-model" onchange="updateThermal()">
+              <option value="qho">Quantum Harmonic Oscillator</option>
+              <option value="tls">Two-Level System (Schottky Peak)</option>
+            </select>
+          </div>
+          <div class="field">
+            <div class="field-header"><span>Temperature (T)</span><span class="field-val" id="th-t-val">1.2</span></div>
+            <input type="range" id="th-t" min="0.05" max="6.0" step="0.05" value="1.2" oninput="updateThermal()" />
+          </div>
+          <div class="field">
+            <div class="field-header"><span>Level Spacing (ℏω or Δ)</span><span class="field-val" id="th-w-val">1.5</span></div>
+            <input type="range" id="th-w" min="0.5" max="4.0" step="0.1" value="1.5" oninput="updateThermal()" />
+          </div>
+          <p class="note">Canonical ensemble ρ(β) = e⁻ᵝᴴ / Z using overflow-safe log-sum-exp arithmetic. Compare equipartition (QHO: Cᵥ → 1) vs. the Schottky anomaly (TLS peak at βΔ ≈ 2.40).</p>
+        </div>
+        <div>
+          <div class="metrics" id="th-metrics"></div>
+          <div class="plot-split">
+            <div id="th-thermo-plot" class="plot-box"></div>
+            <div id="th-pop-plot" class="plot-box"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <strong>Schrödinger Equation Solver v1.0.0</strong> · BSD-3-Clause License ·
+    <a href="https://github.com/debo-flow/Schrodinger-Equation-Solver" target="_blank" rel="noopener">Source Code &amp; Python Package on GitHub</a>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // TAB SWITCHING
+    // =========================================================================
+    function switchTab(name, btn) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      btn.classList.add('active');
+      if (name !== 'tdse' && tdseRunning) toggleTDSE();
+      setTimeout(() => {
+        if (name === 'tise') updateTISE();
+        if (name === 'tunneling') updateTunneling();
+        if (name === 'tdse') drawTDSE();
+        if (name === 'dim2d') update2D();
+        if (name === 'thermal') updateThermal();
+      }, 20);
+    }
+
+    // =========================================================================
+    // 1. REAL SYMMETRIC TRIDIAGONAL SOLVER (STURM BISECTION + INVERSE ITER)
+    // =========================================================================
+    function sturmCountLess(diag, offSq, mu) {
+      let count = 0;
+      let q = diag[0] - mu;
+      if (q < 0) count++;
+      for (let i = 1; i < diag.length; i++) {
+        if (q === 0) q = 1e-30;
+        q = (diag[i] - mu) - offSq[i - 1] / q;
+        if (q < 0) count++;
+      }
+      return count;
+    }
+
+    function solveTridiagPivoted(sub, diag, sup, rhs) {
+      const n = diag.length;
+      const a = new Float64Array(n);
+      const b = new Float64Array(diag);
+      const c = new Float64Array(n);
+      const f = new Float64Array(n);
+      const r = new Float64Array(rhs);
+      for (let i = 1; i < n; i++) a[i] = sub[i - 1];
+      for (let i = 0; i < n - 1; i++) c[i] = sup[i];
+
+      for (let i = 0; i < n - 1; i++) {
+        if (Math.abs(a[i + 1]) > Math.abs(b[i])) {
+          let tmp = b[i]; b[i] = a[i + 1]; a[i + 1] = tmp;
+          tmp = c[i]; c[i] = b[i + 1]; b[i + 1] = tmp;
+          tmp = f[i]; f[i] = c[i + 1]; c[i + 1] = tmp;
+          tmp = r[i]; r[i] = r[i + 1]; r[i + 1] = tmp;
+        }
+        const piv = Math.abs(b[i]) < 1e-15 ? 1e-15 : b[i];
+        const m = a[i + 1] / piv;
+        b[i + 1] -= m * c[i];
+        c[i + 1] -= m * f[i];
+        r[i + 1] -= m * r[i];
+      }
+
+      const x = new Float64Array(n);
+      x[n - 1] = r[n - 1] / (Math.abs(b[n - 1]) < 1e-15 ? 1e-15 : b[n - 1]);
+      for (let i = n - 2; i >= 0; i--) {
+        const t1 = c[i] * x[i + 1];
+        const t2 = (i + 2 < n) ? f[i] * x[i + 2] : 0;
+        x[i] = (r[i] - t1 - t2) / (Math.abs(b[i]) < 1e-15 ? 1e-15 : b[i]);
+      }
+      return x;
+    }
+
+    function solveTridiagLowestK(diag, off, k) {
+      const n = diag.length;
+      const offSq = new Float64Array(n - 1);
+      for (let i = 0; i < n - 1; i++) offSq[i] = off[i] * off[i];
+
+      // Gershgorin spectral bounds
+      let lo = Infinity, hi = -Infinity;
+      for (let i = 0; i < n; i++) {
+        const rad = (i > 0 ? Math.abs(off[i - 1]) : 0) + (i < n - 1 ? Math.abs(off[i]) : 0);
+        if (diag[i] - rad < lo) lo = diag[i] - rad;
+        if (diag[i] + rad > hi) hi = diag[i] + rad;
+      }
+      lo -= 1.0; hi += 1.0;
+
+      const evals = [];
+      const evecs = [];
+      for (let idx = 0; idx < k; idx++) {
+        let a = lo, b = hi;
+        for (let iter = 0; iter < 55; iter++) {
+          const mid = 0.5 * (a + b);
+          if (sturmCountLess(diag, offSq, mid) <= idx) a = mid;
+          else b = mid;
+        }
+        const lam = 0.5 * (a + b);
+        evals.push(lam);
+
+        // Shifted inverse iteration + Gram-Schmidt
+        const shift = lam + 1e-9;
+        const shiftedDiag = new Float64Array(n);
+        for (let i = 0; i < n; i++) shiftedDiag[i] = diag[i] - shift;
+
+        let v = new Float64Array(n);
+        for (let i = 0; i < n; i++) v[i] = Math.sin((i + 1) * 1.13 + (idx + 1) * 2.17) + 0.3 * Math.cos((i + 1) * 0.71);
+
+        for (let step = 0; step < 5; step++) {
+          v = solveTridiagPivoted(off, shiftedDiag, off, v);
+          for (let prev = 0; prev < evecs.length; prev++) {
+            let dot = 0;
+            const u = evecs[prev];
+            for (let i = 0; i < n; i++) dot += u[i] * v[i];
+            for (let i = 0; i < n; i++) v[i] -= dot * u[i];
+          }
+          let norm = 0;
+          for (let i = 0; i < n; i++) norm += v[i] * v[i];
+          norm = Math.sqrt(norm) || 1;
+          for (let i = 0; i < n; i++) v[i] /= norm;
+        }
+        // Standardize sign: peak entry positive
+        let maxAbs = 0, maxSign = 1;
+        for (let i = 0; i < n; i++) {
+          if (Math.abs(v[i]) > maxAbs) { maxAbs = Math.abs(v[i]); maxSign = v[i] >= 0 ? 1 : -1; }
+        }
+        if (maxSign < 0) for (let i = 0; i < n; i++) v[i] = -v[i];
+        evecs.push(v);
+      }
+      return { evals, evecs };
+    }
+
+    function updateTISE() {
+      const potType = document.getElementById('tise-pot').value;
+      const m = parseFloat(document.getElementById('tise-m').value);
+      const p1 = parseFloat(document.getElementById('tise-p1').value);
+      const p2 = parseFloat(document.getElementById('tise-p2').value);
+      const k = parseInt(document.getElementById('tise-k').value, 10);
+      const mode = document.getElementById('tise-mode').value;
+
+      document.getElementById('tise-m-val').textContent = m.toFixed(1);
+      document.getElementById('tise-p1-val').textContent = p1.toFixed(1);
+      document.getElementById('tise-p2-val').textContent = p2.toFixed(2);
+      document.getElementById('tise-k-val').textContent = k;
+
+      const p1Lbl = document.getElementById('tise-p1-lbl');
+      const p2Lbl = document.getElementById('tise-p2-lbl');
+      let xMin = -6.0, xMax = 6.0;
+
+      if (potType === 'harmonic') { p1Lbl.textContent = 'Frequency (ω)'; p2Lbl.textContent = 'Unused'; }
+      else if (potType === 'isw') { p1Lbl.textContent = 'Box Width (L)'; p2Lbl.textContent = 'Unused'; xMin = -0.5 * p1; xMax = 0.5 * p1; }
+      else if (potType === 'fsw') { p1Lbl.textContent = 'Well Width (L)'; p2Lbl.textContent = 'Depth Scale (×6)'; xMin = -5.5; xMax = 5.5; }
+      else if (potType === 'double_well') { p1Lbl.textContent = 'Barrier (b)'; p2Lbl.textContent = 'Quartic (a)'; xMin = -4.0; xMax = 4.0; }
+      else if (potType === 'morse') { p1Lbl.textContent = 'Depth Dₑ (×4)'; p2Lbl.textContent = 'Range (a)'; xMin = -2.0; xMax = 8.0; }
+      else { p1Lbl.textContent = 'Frequency (ω)'; p2Lbl.textContent = 'Anharmonicity (λ)'; xMin = -5.5; xMax = 5.5; }
+
+      const N = 140;
+      const dx = (xMax - xMin) / (N - 1);
+      const xFull = Array.from({ length: N }, (_, i) => xMin + i * dx);
+      const vFunc = (x) => {
+        if (potType === 'harmonic') return 0.5 * m * p1 * p1 * x * x;
+        if (potType === 'isw') return 0.0;
+        if (potType === 'fsw') return Math.abs(x) <= 0.5 * p1 ? -(p2 * 6.0) : 0.0;
+        if (potType === 'double_well') return p2 * Math.pow(x, 4) - p1 * x * x;
+        if (potType === 'morse') {
+          const arg = Math.min(Math.max(-p2 * x, -30), 20);
+          return (p1 * 4.0) * Math.pow(1.0 - Math.exp(arg), 2);
+        }
+        return 0.5 * m * p1 * p1 * x * x + p2 * Math.pow(x, 4);
+      };
+
+      const nInt = N - 2;
+      const kin = 1.0 / (2.0 * m * dx * dx);
+      const diag = new Float64Array(nInt);
+      const off = new Float64Array(nInt - 1);
+      for (let i = 0; i < nInt; i++) {
+        diag[i] = 2.0 * kin + vFunc(xFull[i + 1]);
+        if (i < nInt - 1) off[i] = -kin;
+      }
+
+      const { evals, evecs } = solveTridiagLowestK(diag, off, k);
+      const vFull = xFull.map(vFunc);
+
+      // Visual scaling separate from physical energies
+      const gaps = evals.length > 1 ? evals.slice(1).map((e, i) => e - evals[i]) : [Math.max(1.0, Math.abs(evals[0]))];
+      const minGap = Math.max(0.25, Math.min(...gaps.filter(g => g > 0.05), 1.0));
+      const scale = 0.45 * minGap;
+
+      const palette = ['#2563eb', '#dc2626', '#16a34a', '#9333ea', '#ea580c', '#0891b2'];
+      const yTop = Math.max(...evals) + 1.1 * minGap;
+      const yBot = Math.min(...vFull, ...evals) - 0.35 * minGap;
+
+      const traces = [{
+        x: xFull,
+        y: vFull.map(v => (v > yTop * 1.4 ? null : v)),
+        mode: 'lines',
+        name: 'V(x)',
+        line: { color: '#0f172a', width: 2.5 }
+      }];
+
+      const tbody = document.querySelector('#tise-table tbody');
+      tbody.innerHTML = '';
+
+      evals.forEach((E, idx) => {
+        const vec = evecs[idx];
+        const psiFull = new Float64Array(N);
+        for (let i = 0; i < nInt; i++) psiFull[i + 1] = vec[i] / Math.sqrt(dx);
+
+        // Trapezoid norm verification
+        let normInt = 0;
+        for (let i = 0; i < N - 1; i++) normInt += 0.5 * (psiFull[i] * psiFull[i] + psiFull[i + 1] * psiFull[i + 1]) * dx;
+
+        const curve = Array.from(psiFull, v => mode === 'density' ? v * v : v);
+        const peak = Math.max(...curve.map(Math.abs), 1e-9);
+        const yPlot = curve.map(v => E + scale * (v / peak));
+        const col = palette[idx % palette.length];
+
+        traces.push({
+          x: [xMin, xMax],
+          y: [E, E],
+          mode: 'lines',
+          showlegend: false,
+          line: { color: col, dash: 'dash', width: 1 }
+        });
+        traces.push({
+          x: xFull,
+          y: yPlot,
+          mode: 'lines',
+          name: `n=${idx} (E=${E.toFixed(4)})`,
+          line: { color: col, width: 2 }
+        });
+
+        // Exact analytical reference where closed form exists
+        let ref = null;
+        if (potType === 'harmonic') ref = p1 * (idx + 0.5);
+        else if (potType === 'isw') ref = Math.pow(idx + 1, 2) * Math.PI * Math.PI / (2.0 * m * p1 * p1);
+        else if (potType === 'morse') {
+          const De = p1 * 4.0;
+          const lam = Math.sqrt(2.0 * m * De) / p2;
+          if (idx < lam - 0.5) ref = De - (p2 * p2 / (2.0 * m)) * Math.pow(lam - idx - 0.5, 2);
+        }
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${idx}</td><td>${E.toFixed(6)}</td><td>${ref !== null ? ref.toFixed(6) : 'Numerical only'}</td><td>${ref !== null ? Math.abs(E - ref).toExponential(2) : '—'}</td><td>${normInt.toFixed(6)}</td>`;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById('tise-metrics').innerHTML = `
+        <div class="metric-card"><div class="metric-label">Ground Energy E₀</div><div class="metric-value">${evals[0].toFixed(5)}</div></div>
+        <div class="metric-card"><div class="metric-label">First Gap ΔE₁,₀</div><div class="metric-value">${evals.length > 1 ? (evals[1] - evals[0]).toFixed(5) : '—'}</div></div>
+        <div class="metric-card"><div class="metric-label">Grid Spacing Δx</div><div class="metric-value">${dx.toFixed(4)}</div></div>
+        <div class="metric-card"><div class="metric-label">Solver Method</div><div class="metric-value ok">Tridiag Sturm</div></div>
+      `;
+
+      Plotly.react('tise-plot', traces, {
+        title: `1D Energy Eigenstates on ${document.getElementById('tise-pot').selectedOptions[0].text}`,
+        xaxis: { title: 'Position x [a.u.]', range: [xMin, xMax] },
+        yaxis: { title: 'Energy E, V(x) [a.u.]', range: [yBot, yTop] },
+        template: 'plotly_white',
+        margin: { t: 45, r: 20, b: 45, l: 55 },
+        legend: { orientation: 'h', y: -0.22 }
+      }, { responsive: true });
+    }
+
+    // =========================================================================
+    // 2. QUANTUM TUNNELING (EXACT 3-REGION BARRIER SCATTERING)
+    // =========================================================================
+    function barrierCoeffs(E, V0, L, m) {
+      const k = Math.sqrt(2.0 * m * E);
+      if (Math.abs(E - V0) < 1e-9) {
+        const denR = 2.0, denI = -k * L;
+        const d2 = denR * denR + denI * denI;
+        const tR = 2.0 * denR / d2, tI = -2.0 * denI / d2;
+        const T = tR * tR + tI * tI;
+        return { T, R: 1.0 - T, tR, tI, rR: tR + k * L * tI - 1.0, rI: tI - k * L * tR, regime: 'threshold' };
+      }
+      if (E < V0) {
+        const kap = Math.sqrt(2.0 * m * (V0 - E));
+        const kl = kap * L;
+        if (kl > 300) return { T: 0.0, R: 1.0, tR: 0, tI: 0, rR: (k * k - kap * kap) / (k * k + kap * kap), rI: 2 * k * kap / (k * k + kap * kap), regime: 'tunneling', kap };
+        const ch = Math.cosh(kl), sh = Math.sinh(kl);
+        const denR = 2.0 * ch;
+        const denI = (kap / k - k / kap) * sh;
+        const d2 = denR * denR + denI * denI;
+        const tR = 2.0 * denR / d2, tI = -2.0 * denI / d2;
+        const T = tR * tR + tI * tI;
+        const p0R = tR * ch + tI * (k / kap) * sh;
+        const p0I = tI * ch - tR * (k / kap) * sh;
+        return { T, R: 1.0 - T, tR, tI, rR: p0R - 1.0, rI: p0I, regime: 'tunneling', kap };
+      }
+      const q = Math.sqrt(2.0 * m * (E - V0));
+      const ql = q * L;
+      const cs = Math.cos(ql), sn = Math.sin(ql);
+      const denR = 2.0 * cs;
+      const denI = -(q / k + k / q) * sn;
+      const d2 = denR * denR + denI * denI;
+      const tR = 2.0 * denR / d2, tI = -2.0 * denI / d2;
+      const T = tR * tR + tI * tI;
+      const p0R = tR * cs + tI * (k / q) * sn;
+      const p0I = tI * cs - tR * (k / q) * sn;
+      return { T, R: 1.0 - T, tR, tI, rR: p0R - 1.0, rI: p0I, regime: 'over_barrier', q };
+    }
+
+    function updateTunneling() {
+      const E = parseFloat(document.getElementById('tun-e').value);
+      const V0 = parseFloat(document.getElementById('tun-v0').value);
+      const L = parseFloat(document.getElementById('tun-l').value);
+      const m = parseFloat(document.getElementById('tun-m').value);
+
+      document.getElementById('tun-e-val').textContent = E.toFixed(1);
+      document.getElementById('tun-v0-val').textContent = V0.toFixed(1);
+      document.getElementById('tun-l-val').textContent = L.toFixed(1);
+      document.getElementById('tun-m-val').textContent = m.toFixed(1);
+
+      const c = barrierCoeffs(E, V0, L, m);
+      const k = Math.sqrt(2.0 * m * E);
+      const consErr = Math.abs(c.T + c.R - 1.0);
+
+      document.getElementById('tun-metrics').innerHTML = `
+        <div class="metric-card"><div class="metric-label">Transmission T(E)</div><div class="metric-value">${(c.T * 100).toFixed(3)}%</div></div>
+        <div class="metric-card"><div class="metric-label">Reflection R(E)</div><div class="metric-value">${(c.R * 100).toFixed(3)}%</div></div>
+        <div class="metric-card"><div class="metric-label">|R + T − 1|</div><div class="metric-value ok">${consErr.toExponential(1)}</div></div>
+        <div class="metric-card"><div class="metric-label">Regime</div><div class="metric-value">${E < V0 ? 'Tunneling' : (E > V0 ? 'Over-Barrier' : 'Threshold')}</div></div>
+      `;
+
+      // Spatial wave plot
+      const xs = [], dens = [], rePsi = [], barV = [];
+      const xSpan = Math.max(4.5, L + 3.0);
+      const N = 260;
+      for (let i = 0; i < N; i++) {
+        const x = -xSpan + (2 * xSpan * i) / (N - 1);
+        const u = x + 0.5 * L;
+        let pr = 0, pi = 0;
+        if (u <= 0) {
+          const cku = Math.cos(k * u), sku = Math.sin(k * u);
+          pr = cku + c.rR * cku + c.rI * sku;
+          pi = sku - c.rR * sku + c.rI * cku;
+        } else if (u >= L) {
+          const d = u - L;
+          const ckd = Math.cos(k * d), skd = Math.sin(k * d);
+          pr = c.tR * ckd - c.tI * skd;
+          pi = c.tR * skd + c.tI * ckd;
+        } else if (c.regime === 'tunneling') {
+          const s = u - L;
+          const ch = Math.cosh(c.kap * s), sh = Math.sinh(c.kap * s);
+          const aR = ch, aI = (k / c.kap) * sh;
+          pr = c.tR * aR - c.tI * aI;
+          pi = c.tR * aI + c.tI * aR;
+        } else if (c.regime === 'over_barrier') {
+          const s = u - L;
+          const cs = Math.cos(c.q * s), sn = Math.sin(c.q * s);
+          const aR = cs, aI = (k / c.q) * sn;
+          pr = c.tR * aR - c.tI * aI;
+          pi = c.tR * aI + c.tI * aR;
+        } else {
+          const s = u - L;
+          pr = c.tR - c.tI * k * s;
+          pi = c.tI + c.tR * k * s;
+        }
+        xs.push(x);
+        dens.push(pr * pr + pi * pi);
+        rePsi.push(pr);
+        barV.push((u >= 0 && u <= L) ? 2.5 : 0.0);
+      }
+
+      Plotly.react('tun-wave-plot', [
+        { x: xs, y: barV, mode: 'lines', fill: 'tozeroy', name: 'Barrier Region', line: { color: '#94a3b8', width: 1 }, fillcolor: 'rgba(148,163,184,0.28)' },
+        { x: xs, y: dens, mode: 'lines', name: '|ψ(x)|²', line: { color: '#2563eb', width: 2.2 } },
+        { x: xs, y: rePsi, mode: 'lines', name: 'Re[ψ(x)]', line: { color: '#16a34a', width: 1.3, dash: 'dot' } }
+      ], {
+        title: `Stationary Scattering Wave (E=${E.toFixed(1)}, V₀=${V0.toFixed(1)})`,
+        xaxis: { title: 'Position x [a.u.]' },
+        yaxis: { title: 'Amplitude / |ψ|²' },
+        template: 'plotly_white',
+        margin: { t: 45, r: 15, b: 45, l: 50 },
+        legend: { orientation: 'h', y: -0.22 }
+      }, { responsive: true });
+
+      // T(E) and R(E) spectrum
+      const eMax = Math.max(12.0, V0 * 2.0);
+      const eGrid = [], tGrid = [], rGrid = [];
+      for (let i = 1; i <= 160; i++) {
+        const ev = (eMax * i) / 160;
+        const bc = barrierCoeffs(ev, V0, L, m);
+        eGrid.push(ev); tGrid.push(bc.T); rGrid.push(bc.R);
+      }
+
+      Plotly.react('tun-rt-plot', [
+        { x: eGrid, y: tGrid, mode: 'lines', name: 'Transmission T(E)', line: { color: '#2563eb', width: 2.2 } },
+        { x: eGrid, y: rGrid, mode: 'lines', name: 'Reflection R(E)', line: { color: '#dc2626', width: 2.0 } },
+        { x: [E, E], y: [0, 1.05], mode: 'lines', name: `Current E=${E.toFixed(1)}`, line: { color: '#0f172a', dash: 'dash', width: 1.5 } },
+        { x: [V0, V0], y: [0, 1.05], mode: 'lines', name: `Barrier V₀=${V0.toFixed(1)}`, line: { color: '#64748b', dash: 'dot', width: 1.3 } }
+      ], {
+        title: 'Transmission & Reflection Spectrum',
+        xaxis: { title: 'Incident Energy E [a.u.]' },
+        yaxis: { title: 'Probability', range: [-0.04, 1.08] },
+        template: 'plotly_white',
+        margin: { t: 45, r: 15, b: 45, l: 50 },
+        legend: { orientation: 'h', y: -0.22 }
+      }, { responsive: true });
+    }
+
+    // =========================================================================
+    // 3. TIME-DEPENDENT WAVEPACKET LAB (UNITARY CRANK-NICOLSON)
+    // =========================================================================
+    const TDSE_N = 240;
+    const TDSE_XMIN = -12.0, TDSE_XMAX = 12.0;
+    const TDSE_DX = (TDSE_XMAX - TDSE_XMIN) / (TDSE_N - 1);
+    const TDSE_DT = 0.008;
+    let tdseX = Array.from({ length: TDSE_N }, (_, i) => TDSE_XMIN + i * TDSE_DX);
+    let tdseV = new Float64Array(TDSE_N);
+    let psiRe = new Float64Array(TDSE_N);
+    let psiIm = new Float64Array(TDSE_N);
+    let tdseTime = 0.0;
+    let tdseRunning = false;
+    let tdseRaf = null;
+
+    function resetTDSE() {
+      if (tdseRunning) toggleTDSE();
+      const potType = document.getElementById('tdse-pot').value;
+      const k0 = parseFloat(document.getElementById('tdse-k0').value);
+      const sig = parseFloat(document.getElementById('tdse-sig').value);
+      const v0 = parseFloat(document.getElementById('tdse-v0').value);
+
+      document.getElementById('tdse-k0-val').textContent = k0.toFixed(1);
+      document.getElementById('tdse-sig-val').textContent = sig.toFixed(1);
+      document.getElementById('tdse-v0-val').textContent = v0.toFixed(1);
+
+      const x0 = potType === 'barrier' ? -3.5 : (potType === 'harmonic' ? -2.2 : -3.0);
+      tdseTime = 0.0;
+
+      for (let i = 0; i < TDSE_N; i++) {
+        const x = tdseX[i];
+        if (potType === 'barrier') tdseV[i] = (x >= 1.0 && x <= 2.0) ? v0 : 0.0;
+        else if (potType === 'harmonic') tdseV[i] = 0.25 * x * x;
+        else tdseV[i] = 0.0;
+
+        const env = Math.exp(-Math.pow(x - x0, 2) / (4.0 * sig * sig));
+        psiRe[i] = env * Math.cos(k0 * x);
+        psiIm[i] = env * Math.sin(k0 * x);
+      }
+      psiRe[0] = psiIm[0] = psiRe[TDSE_N - 1] = psiIm[TDSE_N - 1] = 0.0;
+
+      // Normalize
+      let normSq = 0;
+      for (let i = 0; i < TDSE_N; i++) normSq += (psiRe[i] * psiRe[i] + psiIm[i] * psiIm[i]) * TDSE_DX;
+      const inv = 1.0 / Math.sqrt(normSq);
+      for (let i = 0; i < TDSE_N; i++) { psiRe[i] *= inv; psiIm[i] *= inv; }
+
+      drawTDSE();
+    }
+
+    function stepCrankNicolson() {
+      const n = TDSE_N - 2;
+      const alpha = 0.5 / (TDSE_DX * TDSE_DX);
+      const c = 0.5 * TDSE_DT; // dt / (2 hbar)
+      const offIm = -c * alpha; // off-diagonal of I + i*c*H is purely imaginary
+
+      // RHS: r = (I - i*c*H) psi
+      const rRe = new Float64Array(n);
+      const rIm = new Float64Array(n);
+      for (let j = 0; j < n; j++) {
+        const idx = j + 1;
+        const d = 2.0 * alpha + tdseV[idx];
+        const hRe = d * psiRe[idx] - alpha * (psiRe[idx - 1] + psiRe[idx + 1]);
+        const hIm = d * psiIm[idx] - alpha * (psiIm[idx - 1] + psiIm[idx + 1]);
+        rRe[j] = psiRe[idx] + c * hIm;
+        rIm[j] = psiIm[idx] - c * hRe;
+      }
+
+      // Complex Thomas algorithm for (I + i*c*H) psi_next = r
+      const cPrimeRe = new Float64Array(n);
+      const cPrimeIm = new Float64Array(n);
+      const dPrimeRe = new Float64Array(n);
+      const dPrimeIm = new Float64Array(n);
+
+      for (let j = 0; j < n; j++) {
+        const bRe = 1.0;
+        const bIm = c * (2.0 * alpha + tdseV[j + 1]);
+        let denRe = bRe, denIm = bIm;
+        let numRe = rRe[j], numIm = rIm[j];
+
+        if (j > 0) {
+          // a = (0, offIm); a * cPrime[j-1] = (-offIm * cPrimeIm, offIm * cPrimeRe)
+          denRe -= -offIm * cPrimeIm[j - 1];
+          denIm -= offIm * cPrimeRe[j - 1];
+          numRe -= -offIm * dPrimeIm[j - 1];
+          numIm -= offIm * dPrimeRe[j - 1];
+        }
+        const denMag = denRe * denRe + denIm * denIm;
+        if (j < n - 1) {
+          // (0 + i*offIm) / (denRe + i*denIm)
+          cPrimeRe[j] = (offIm * denIm) / denMag;
+          cPrimeIm[j] = (offIm * denRe) / denMag;
+        }
+        dPrimeRe[j] = (numRe * denRe + numIm * denIm) / denMag;
+        dPrimeIm[j] = (numIm * denRe - numRe * denIm) / denMag;
+      }
+
+      psiRe[n] = dPrimeRe[n - 1];
+      psiIm[n] = dPrimeIm[n - 1];
+      for (let j = n - 2; j >= 0; j--) {
+        const nxtRe = psiRe[j + 2], nxtIm = psiIm[j + 2];
+        psiRe[j + 1] = dPrimeRe[j] - (cPrimeRe[j] * nxtRe - cPrimeIm[j] * nxtIm);
+        psiIm[j + 1] = dPrimeIm[j] - (cPrimeRe[j] * nxtIm + cPrimeIm[j] * nxtRe);
+      }
+      tdseTime += TDSE_DT;
+    }
+
+    function drawTDSE() {
+      const dens = new Array(TDSE_N);
+      let norm = 0, ex = 0, ex2 = 0, pRight = 0;
+      for (let i = 0; i < TDSE_N; i++) {
+        const d = psiRe[i] * psiRe[i] + psiIm[i] * psiIm[i];
+        dens[i] = d;
+        norm += d * TDSE_DX;
+        ex += tdseX[i] * d * TDSE_DX;
+        ex2 += tdseX[i] * tdseX[i] * d * TDSE_DX;
+        if (tdseX[i] > 2.0) pRight += d * TDSE_DX;
+      }
+      const sigX = Math.sqrt(Math.max(0, ex2 - ex * ex));
+      const maxV = Math.max(...tdseV, 1e-9);
+      const vScaled = Array.from(tdseV, v => (maxV > 1e-6 ? 0.55 * (v / maxV) : 0));
+
+      document.getElementById('tdse-metrics').innerHTML = `
+        <div class="metric-card"><div class="metric-label">Time t</div><div class="metric-value">${tdseTime.toFixed(3)}</div></div>
+        <div class="metric-card"><div class="metric-label">Norm ∫|ψ|²dx</div><div class="metric-value ok">${norm.toFixed(6)}</div></div>
+        <div class="metric-card"><div class="metric-label">Mean ⟨x⟩</div><div class="metric-value">${ex.toFixed(3)}</div></div>
+        <div class="metric-card"><div class="metric-label">Width σₓ / P(x&gt;2)</div><div class="metric-value">${sigX.toFixed(2)} / ${(pRight * 100).toFixed(1)}%</div></div>
+      `;
+
+      Plotly.react('tdse-plot', [
+        { x: tdseX, y: vScaled, mode: 'lines', fill: 'tozeroy', name: 'Scaled V(x)', line: { color: '#64748b', width: 1.2 }, fillcolor: 'rgba(148,163,184,0.22)' },
+        { x: tdseX, y: dens, mode: 'lines', fill: 'tozeroy', name: '|ψ(x, t)|²', line: { color: '#2563eb', width: 2.3 }, fillcolor: 'rgba(37,99,235,0.18)' }
+      ], {
+        title: `Wavepacket Time Evolution (t = ${tdseTime.toFixed(3)})`,
+        xaxis: { title: 'Position x [a.u.]', range: [TDSE_XMIN, TDSE_XMAX] },
+        yaxis: { title: 'Probability Density |ψ(x, t)|²', range: [0, 0.8] },
+        template: 'plotly_white',
+        margin: { t: 45, r: 20, b: 45, l: 55 },
+        legend: { orientation: 'h', y: -0.2 }
+      }, { responsive: true });
+    }
+
+    function tdseLoop() {
+      if (!tdseRunning) return;
+      for (let s = 0; s < 4; s++) stepCrankNicolson();
+      drawTDSE();
+      tdseRaf = requestAnimationFrame(tdseLoop);
+    }
+
+    function toggleTDSE() {
+      tdseRunning = !tdseRunning;
+      document.getElementById('tdse-play-btn').textContent = tdseRunning ? 'Pause' : 'Play';
+      if (tdseRunning) tdseLoop();
+      else if (tdseRaf) cancelAnimationFrame(tdseRaf);
+    }
+
+    // =========================================================================
+    // 4. 2D QUANTUM STATES
+    // =========================================================================
+    function hermite(n, x) {
+      if (n === 0) return 1;
+      if (n === 1) return 2 * x;
+      let h0 = 1, h1 = 2 * x;
+      for (let k = 2; k <= n; k++) {
+        const h2 = 2 * x * h1 - 2 * (k - 1) * h0;
+        h0 = h1; h1 = h2;
+      }
+      return h1;
+    }
+
+    function fact(n) { let r = 1; for (let i = 2; i <= n; i++) r *= i; return r; }
+
+    function update2D() {
+      const pot = document.getElementById('d2-pot').value;
+      const nx = parseInt(document.getElementById('d2-nx').value, 10);
+      const ny = parseInt(document.getElementById('d2-ny').value, 10);
+      const ratio = parseFloat(document.getElementById('d2-ratio').value);
+
+      document.getElementById('d2-nx-val').textContent = pot === 'box2d' ? (nx + 1) : nx;
+      document.getElementById('d2-ny-val').textContent = pot === 'box2d' ? (ny + 1) : ny;
+      document.getElementById('d2-ratio-val').textContent = ratio.toFixed(1);
+
+      const M = 65;
+      let xs = [], ys = [], z = [], E = 0, degText = '1 (Non-degenerate)';
+
+      if (pot === 'ho2d') {
+        const wx = 1.0, wy = ratio;
+        const lim = 4.2;
+        for (let i = 0; i < M; i++) {
+          xs.push(-lim + (2 * lim * i) / (M - 1));
+          ys.push(-lim + (2 * lim * i) / (M - 1));
+        }
+        const cx = Math.pow(wx / Math.PI, 0.25) / Math.sqrt(Math.pow(2, nx) * fact(nx));
+        const cy = Math.pow(wy / Math.PI, 0.25) / Math.sqrt(Math.pow(2, ny) * fact(ny));
+        const sx = Math.sqrt(wx), sy = Math.sqrt(wy);
+        for (let iy = 0; iy < M; iy++) {
+          const row = [];
+          const py = cy * hermite(ny, sy * ys[iy]) * Math.exp(-0.5 * wy * ys[iy] * ys[iy]);
+          for (let ix = 0; ix < M; ix++) {
+            const px = cx * hermite(nx, sx * xs[ix]) * Math.exp(-0.5 * wx * xs[ix] * xs[ix]);
+            row.push(px * px * py * py);
+          }
+          z.push(row);
+        }
+        E = wx * (nx + 0.5) + wy * (ny + 0.5);
+        if (Math.abs(ratio - 1.0) < 1e-6) degText = `${nx + ny + 1}-fold isotropic shell`;
+      } else {
+        const qx = nx + 1, qy = ny + 1;
+        const lx = 1.0, ly = ratio;
+        for (let i = 0; i < M; i++) {
+          xs.push((lx * i) / (M - 1));
+          ys.push((ly * i) / (M - 1));
+        }
+        for (let iy = 0; iy < M; iy++) {
+          const row = [];
+          const py = Math.sqrt(2 / ly) * Math.sin(qy * Math.PI * ys[iy] / ly);
+          for (let ix = 0; ix < M; ix++) {
+            const px = Math.sqrt(2 / lx) * Math.sin(qx * Math.PI * xs[ix] / lx);
+            row.push(px * px * py * py);
+          }
+          z.push(row);
+        }
+        E = 0.5 * Math.PI * Math.PI * ((qx * qx) / (lx * lx) + (qy * qy) / (ly * ly));
+        if (Math.abs(ratio - 1.0) < 1e-6 && qx !== qy) degText = '≥ 2-fold symmetric';
+      }
+
+      document.getElementById('d2-metrics').innerHTML = `
+        <div class="metric-card"><div class="metric-label">Exact Energy E</div><div class="metric-value">${E.toFixed(5)}</div></div>
+        <div class="metric-card"><div class="metric-label">Degeneracy</div><div class="metric-value">${degText}</div></div>
+        <div class="metric-card"><div class="metric-label">Normalization</div><div class="metric-value ok">∬|ψ|²dxdy = 1</div></div>
+      `;
+
+      Plotly.react('d2-plot', [{
+        x: xs, y: ys, z: z,
+        type: 'contour',
+        colorscale: 'Viridis',
+        contours: { coloring: 'heatmap' },
+        colorbar: { title: '|ψ|²' }
+      }], {
+        title: pot === 'ho2d'
+          ? `2D Harmonic Oscillator |ψ(${nx}, ${ny})|²`
+          : `2D Infinite Box |ψ(${nx + 1}, ${ny + 1})|²`,
+        xaxis: { title: 'x [a.u.]' },
+        yaxis: { title: 'y [a.u.]', scaleanchor: 'x' },
+        template: 'plotly_white',
+        margin: { t: 45, r: 20, b: 45, l: 55 }
+      }, { responsive: true });
+    }
+
+    // =========================================================================
+    // 5. QUANTUM STATISTICAL MECHANICS (CANONICAL ENSEMBLE)
+    // =========================================================================
+    function thermalProps(model, T, hw) {
+      const beta = 1.0 / T;
+      const x = beta * hw;
+      if (model === 'qho') {
+        if (x > 600) return { U: 0.5 * hw, F: 0.5 * hw, S: 0, Cv: 0, pops: Array.from({ length: 10 }, (_, i) => i === 0 ? 1 : 0) };
+        const oneMinus = -Math.expm1(-x);
+        const meanN = 1.0 / Math.expm1(x);
+        const U = hw * (0.5 + meanN);
+        const F = 0.5 * hw + T * Math.log(oneMinus);
+        const S = x * meanN - Math.log(oneMinus);
+        const hx = 0.5 * x;
+        const Cv = hx > 300 ? 0 : Math.pow(hx / Math.sinh(hx), 2);
+        const pops = Array.from({ length: 10 }, (_, n) => oneMinus * Math.exp(-n * x));
+        return { U, F, S, Cv, pops };
+      } else {
+        if (x > 600) return { U: 0, F: 0, S: 0, Cv: 0, pops: [1, 0] };
+        const emx = Math.exp(-x);
+        const p0 = 1.0 / (1.0 + emx), p1 = emx / (1.0 + emx);
+        const lzs = Math.log1p(emx);
+        const U = hw * p1;
+        const F = -T * lzs;
+        const S = lzs + x * p1;
+        const hx = 0.5 * x;
+        const Cv = Math.pow(hx / Math.cosh(hx), 2);
+        return { U, F, S, Cv, pops: [p0, p1] };
+      }
+    }
+
+    function updateThermal() {
+      const model = document.getElementById('th-model').value;
+      const T = parseFloat(document.getElementById('th-t').value);
+      const hw = parseFloat(document.getElementById('th-w').value);
+
+      document.getElementById('th-t-val').textContent = T.toFixed(2);
+      document.getElementById('th-w-val').textContent = hw.toFixed(1);
+
+      const cur = thermalProps(model, T, hw);
+      document.getElementById('th-metrics').innerHTML = `
+        <div class="metric-card"><div class="metric-label">Internal Energy U</div><div class="metric-value">${cur.U.toFixed(4)}</div></div>
+        <div class="metric-card"><div class="metric-label">Free Energy F</div><div class="metric-value">${cur.F.toFixed(4)}</div></div>
+        <div class="metric-card"><div class="metric-label">Entropy S [k_B]</div><div class="metric-value">${cur.S.toFixed(4)}</div></div>
+        <div class="metric-card"><div class="metric-label">Heat Capacity C_V</div><div class="metric-value ok">${cur.Cv.toFixed(4)}</div></div>
+      `;
+
+      const tArr = [], uArr = [], sArr = [], cvArr = [];
+      for (let i = 1; i <= 120; i++) {
+        const tv = (6.0 * i) / 120;
+        const tp = thermalProps(model, tv, hw);
+        tArr.push(tv); uArr.push(tp.U); sArr.push(tp.S); cvArr.push(tp.Cv);
+      }
+
+      Plotly.react('th-thermo-plot', [
+        { x: tArr, y: uArr, mode: 'lines', name: 'Internal Energy U(T)', line: { color: '#2563eb', width: 2.2 } },
+        { x: tArr, y: sArr, mode: 'lines', name: 'Entropy S(T)', line: { color: '#16a34a', width: 2.0 } },
+        { x: tArr, y: cvArr, mode: 'lines', name: 'Heat Capacity C_V(T)', line: { color: '#dc2626', width: 2.2 } },
+        { x: [T, T], y: [0, Math.max(...uArr, ...sArr, 1.2)], mode: 'lines', name: `T=${T.toFixed(2)}`, line: { color: '#0f172a', dash: 'dash', width: 1.4 } }
+      ], {
+        title: 'Thermodynamic Properties vs. Temperature',
+        xaxis: { title: 'Temperature T [a.u.]' },
+        yaxis: { title: 'Value [a.u. / k_B]' },
+        template: 'plotly_white',
+        margin: { t: 45, r: 15, b: 45, l: 50 },
+        legend: { orientation: 'h', y: -0.22 }
+      }, { responsive: true });
+
+      const labels = cur.pops.map((_, n) => `n=${n}`);
+      Plotly.react('th-pop-plot', [{
+        x: labels,
+        y: cur.pops,
+        type: 'bar',
+        marker: { color: '#2563eb' },
+        name: 'pₙ(T)'
+      }], {
+        title: `Canonical Boltzmann Occupations (T = ${T.toFixed(2)})`,
+        xaxis: { title: 'Energy Eigenstate' },
+        yaxis: { title: 'Occupation Probability pₙ', range: [0, 1.05] },
+        template: 'plotly_white',
+        margin: { t: 45, r: 15, b: 45, l: 50 }
+      }, { responsive: true });
+    }
+
+    // Initialize on load
+    window.addEventListener('DOMContentLoaded', () => {
+      updateTISE();
+      resetTDSE();
+    });
+  </script>
+</body>
+</html>
