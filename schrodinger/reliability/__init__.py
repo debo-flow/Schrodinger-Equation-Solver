@@ -42,6 +42,13 @@ from .verification_pipeline import (
     ScientificVerificationEngine,
     VerificationVisualizer
 )
+from .global_audit import (
+    GlobalErrorAnalyzer,
+    NumericalStabilityValidator,
+    PrecisionManager,
+    RegressionTestManager,
+    ScientificConsistencyChecker
+)
 
 __all__ = [
     "VerificationStatus",
@@ -71,5 +78,10 @@ __all__ = [
     "VerificationPipeline",
     "NumericalReliabilityManager",
     "ScientificVerificationEngine",
-    "VerificationVisualizer"
+    "VerificationVisualizer",
+    "GlobalErrorAnalyzer",
+    "NumericalStabilityValidator",
+    "PrecisionManager",
+    "RegressionTestManager",
+    "ScientificConsistencyChecker"
 ]
