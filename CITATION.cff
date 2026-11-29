@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+title: "Schrödinger Equation Solver"
+message: "If you use this software in academic or computational research, please cite it using this metadata."
+type: software
+version: "1.0.0"
+repository-code: "https://github.com/debo-flow/Schrodinger-Equation-Solver"
+authors:
+  - alias: "debo-flow"
+abstract: >-
+  A modular, extensible Python computational quantum mechanics platform for
+  solving, analyzing, visualizing, and verifying 1D, 2D, and 3D stationary and
+  time-dependent Schrödinger systems, coupled channels, perturbation theory,
+  quantum information, and quantum statistical mechanics.
+keywords:
+  - quantum mechanics
+  - Schrödinger equation
+  - computational physics
+  - eigenvalue solver
+  - scientific verification
