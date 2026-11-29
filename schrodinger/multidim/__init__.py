@@ -1,0 +1,133 @@
+from .grid import (
+    GridMemoryEstimate,
+    GridCoordinateManager,
+    GridIntegrationEngine,
+    GridBoundaryManager,
+    MultiDimensionalGrid,
+    Grid1D,
+    Grid2D,
+    Grid3D
+)
+from .potentials import (
+    MultiDimensionalPotential,
+    InfiniteSquareWell2D,
+    IsotropicHarmonicOscillator2D,
+    AnisotropicHarmonicOscillator2D,
+    SeparablePotential2D,
+    DoubleWell2D,
+    FiniteBarrier2D,
+    InfiniteCubicBox3D,
+    IsotropicHarmonicOscillator3D,
+    AnisotropicHarmonicOscillator3D,
+    SeparablePotential3D,
+    SphericallySymmetricPotential3D,
+    RadialCoulombSoftCore3D
+)
+from .hamiltonian import (
+    TensorProductOperatorEngine,
+    MultiDimensionalKineticOperator,
+    MultiDimensionalPotentialOperator,
+    SparseHamiltonianBuilder,
+    MultiDimensionalHamiltonian,
+    Hamiltonian2D,
+    Hamiltonian3D
+)
+from .wavefunction import (
+    MultiDimensionalWavefunctionNormalizer,
+    MultiDimensionalProbabilityAnalyzer,
+    MultiDimensionalWavefunction,
+    Wavefunction2D,
+    Wavefunction3D
+)
+from .solver import (
+    MultiDimensionalSolverConfig,
+    MultiDimensionalSolverResult,
+    SparseHermitianSolver,
+    MultiDimensionalEigenpairValidator,
+    MultiDimensionalEigenvalueSolver,
+    EigenvalueSolver2D,
+    EigenvalueSolver3D
+)
+from .observables import (
+    MultiDimensionalObservableReport,
+    MultiDimensionalObservableEngine
+)
+from .benchmarks import (
+    BenchmarkComparisonReport,
+    MultiDimensionalConvergenceReport,
+    MultiDimensionalAnalyticalBenchmarks
+)
+from .visualization import MultiDimensionalVisualizer
+from .integration import (
+    PerformanceBenchmarkReport,
+    MultiDimensionalVerificationAdapter,
+    MultiDimensionalExperimentRunner,
+    MultiDimensionalBenchmarkRunner
+)
+from .examples import (
+    example_1_infinite_square_well_2d,
+    example_2_harmonic_oscillator_2d,
+    example_3_infinite_cubic_box_3d,
+    example_4_harmonic_oscillator_3d,
+    example_5_double_well_2d,
+    run_all_multidim_examples
+)
+
+__all__ = [
+    "GridMemoryEstimate",
+    "GridCoordinateManager",
+    "GridIntegrationEngine",
+    "GridBoundaryManager",
+    "MultiDimensionalGrid",
+    "Grid1D",
+    "Grid2D",
+    "Grid3D",
+    "MultiDimensionalPotential",
+    "InfiniteSquareWell2D",
+    "IsotropicHarmonicOscillator2D",
+    "AnisotropicHarmonicOscillator2D",
+    "SeparablePotential2D",
+    "DoubleWell2D",
+    "FiniteBarrier2D",
+    "InfiniteCubicBox3D",
+    "IsotropicHarmonicOscillator3D",
+    "AnisotropicHarmonicOscillator3D",
+    "SeparablePotential3D",
+    "SphericallySymmetricPotential3D",
+    "RadialCoulombSoftCore3D",
+    "TensorProductOperatorEngine",
+    "MultiDimensionalKineticOperator",
+    "MultiDimensionalPotentialOperator",
+    "SparseHamiltonianBuilder",
+    "MultiDimensionalHamiltonian",
+    "Hamiltonian2D",
+    "Hamiltonian3D",
+    "MultiDimensionalWavefunctionNormalizer",
+    "MultiDimensionalProbabilityAnalyzer",
+    "MultiDimensionalWavefunction",
+    "Wavefunction2D",
+    "Wavefunction3D",
+    "MultiDimensionalSolverConfig",
+    "MultiDimensionalSolverResult",
+    "SparseHermitianSolver",
+    "MultiDimensionalEigenpairValidator",
+    "MultiDimensionalEigenvalueSolver",
+    "EigenvalueSolver2D",
+    "EigenvalueSolver3D",
+    "MultiDimensionalObservableReport",
+    "MultiDimensionalObservableEngine",
+    "BenchmarkComparisonReport",
+    "MultiDimensionalConvergenceReport",
+    "MultiDimensionalAnalyticalBenchmarks",
+    "MultiDimensionalVisualizer",
+    "PerformanceBenchmarkReport",
+    "MultiDimensionalVerificationAdapter",
+    "MultiDimensionalExperimentRunner",
+    "MultiDimensionalBenchmarkRunner",
+    "example_1_infinite_square_well_2d",
+    "example_2_harmonic_oscillator_2d",
+    "example_3_infinite_cubic_box_3d",
+    "example_4_harmonic_oscillator_3d",
+    "example_5_double_well_2d",
+    "run_all_multidim_examples"
+]
