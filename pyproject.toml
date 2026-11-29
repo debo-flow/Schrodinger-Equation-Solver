@@ -1,0 +1,65 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "schrodinger-equation-solver"
+version = "1.0.0"
+description = "Modular computational quantum mechanics platform for 1D, 2D, and 3D Schrödinger systems."
+readme = "README.md"
+license = {file = "LICENSE"}
+requires-python = ">=3.9"
+keywords = [
+    "quantum-mechanics",
+    "schrodinger-equation",
+    "scientific-computing",
+    "eigenvalue-solver",
+    "computational-physics"
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Physics"
+]
+dependencies = [
+    "numpy>=1.24.0",
+    "scipy>=1.10.0",
+    "sympy>=1.12"
+]
+
+[project.optional-dependencies]
+viz = [
+    "matplotlib>=3.7.0",
+    "plotly>=5.18.0"
+]
+hdf5 = [
+    "h5py>=3.9.0"
+]
+accel = [
+    "numba>=0.58.0"
+]
+gpu = [
+    "cupy>=12.0.0"
+]
+dev = [
+    "pytest>=7.4.0",
+    "matplotlib>=3.7.0",
+    "plotly>=5.18.0"
+]
+all = [
+    "matplotlib>=3.7.0",
+    "plotly>=5.18.0",
+    "h5py>=3.9.0"
+]
+
+[tool.setuptools.packages.find]
+include = ["schrodinger*", "schrodinger_solver*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
