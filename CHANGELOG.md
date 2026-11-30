@@ -52,3 +52,16 @@ All notable changes to the **Schrödinger Equation Solver** project are document
   - `SpectralVisualizer` integrated directly with `schrodinger.visualization.config.PlotManager` and `SpectralMethodEngine` facade.
 - **Public API Integration:** Optional backward-compatible `solver_method="spectral"` and `"periodic_cosine"` / `"periodic_harmonic"` models in `QuantumSimulation` and `SpectralMethodEngine` export in `schrodinger` / `schrodinger_solver`.
 - **Documentation & Tests:** Added `docs/spectral_methods.md` and `tests/test_spectral.py`.
+## [1.2.0] — Milestone 27: Finite Element Method (FEM) Quantum Solver
+### Added
+- **Finite Element Method Package (`schrodinger.fem`):**
+  - `FEMMesh`, `FEMMesh1D`, `FEMNode`, `FEMElement`, `FEMConnectivity`, and `FEMMeshManager` supporting uniform, feature-clustered, piecewise discontinuity-aligned, and locally refined 1D meshes with `SpatialGrid` interoperability.
+  - `P1LagrangeBasis` (linear) and `P2LagrangeBasis` (quadratic) shape functions, derivatives, affine Jacobians, interpolation, and partition-of-unity verification.
+  - `FEMQuadratureEngine` with cached Gauss–Legendre rules, vectorized mesh integration, and polynomial exactness validation.
+  - `FEMElementMatrixAssembler`, `FEMGlobalAssembler`, `FEMBoundaryConditionManager` (Dirichlet essential DOF elimination, Neumann natural BCs, Periodic DOF tying), and sparse `FEMHamiltonian` ($H = K + V$, SPD mass matrix $S$).
+  - `FEMGeneralizedEigenvalueSolver` solving $H c = E S c$ via sparse shift-invert ARPACK (`eigsh` with `M=S`) and LAPACK `eigh`, plus `FEMWavefunction` for continuous arbitrary-point reconstruction, mass-matrix normalization, overlaps, and observables.
+  - **2D Triangular FEM Foundation (`mesh2d.py`):** `FEMMesh2D` (with degenerate/inverted triangle rejection), `P1TriangleBasis` (with 7-point degree-5 triangle quadrature), vectorized sparse `FEM2DAssembler`, and `FEM2DSolver`.
+  - **Benchmarks & Comparisons (`benchmarks.py`):** `FEMBenchmarkSuite` (Benchmarks A–E), `FEMConvergenceAnalyzer` (P1 vs. P2 uniform/non-uniform refinement), and boundary-consistent 3-way FDM vs. Fourier Spectral vs. FEM comparison.
+  - **Visualization & Facade:** `FEMVisualizer` integrated with `PlotManager` (1D meshes, basis functions, eigenstates, convergence, 3-way comparison, 2D triangular meshes) and `FEMEngine`.
+- **Public API Integration:** Added `solver_method="fem"`, `fem_order=1|2` in `QuantumSimulation` and exported `FEMEngine` in `schrodinger` / `schrodinger_solver`.
+- **Documentation & Tests:** Added `docs/finite_element_method.md` and `tests/test_fem.py`.
