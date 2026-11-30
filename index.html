@@ -1,36 +1,142 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="quantum-dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Schrödinger Equation Solver v1.1.0 — Interactive Quantum Laboratory</title>
   <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
   <style>
-    :root {
+    /* =====================================================================
+       SCIENTIFIC UI THEME SYSTEM
+       Themes: quantum-dark | scientific-paper | oscilloscope | modern-light
+       ===================================================================== */
+    :root,
+    [data-theme="modern-light"] {
+      --font-body: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-heading: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       --bg: #f1f5f9;
+      --bg-pattern: none;
       --surface: #ffffff;
-      --navy: #0f172a;
-      --slate: #334155;
+      --surface-alt: #f8fafc;
+      --header-bg: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      --header-text: #ffffff;
+      --header-sub: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #334155;
       --muted: #64748b;
       --accent: #2563eb;
-      --accent-dark: #1d4ed8;
+      --accent-strong: #1d4ed8;
       --border: #e2e8f0;
+      --input-bg: #ffffff;
+      --input-border: #cbd5e1;
       --ok: #15803d;
-      --ok-bg: #dcfce7;
+      --eq-bg: #eff6ff;
+      --eq-border: #bfdbfe;
+      --eq-text: #1e3a8a;
+      --radius: 10px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
     }
+
+    [data-theme="quantum-dark"] {
+      --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --font-heading: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --bg: #070d19;
+      --bg-pattern: radial-gradient(rgba(56, 189, 248, 0.07) 1px, transparent 1px);
+      --surface: #0f172a;
+      --surface-alt: #131f38;
+      --header-bg: linear-gradient(135deg, #020617 0%, #0f172a 100%);
+      --header-text: #f8fafc;
+      --header-sub: #94a3b8;
+      --text: #e2e8f0;
+      --text-secondary: #cbd5e1;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-strong: #7dd3fc;
+      --border: #1e293b;
+      --input-bg: #0b1222;
+      --input-border: #334155;
+      --ok: #4ade80;
+      --eq-bg: #0b1730;
+      --eq-border: #1e3a5f;
+      --eq-text: #7dd3fc;
+      --radius: 8px;
+      --shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    [data-theme="scientific-paper"] {
+      --font-body: "Charter", "Georgia", "Cambria", "Times New Roman", serif;
+      --font-heading: "Georgia", "Cambria", "Times New Roman", serif;
+      --font-mono: "Latin Modern Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --bg: #f6f4ee;
+      --bg-pattern: none;
+      --surface: #fffefb;
+      --surface-alt: #f9f7f1;
+      --header-bg: #1c1917;
+      --header-text: #fafaf9;
+      --header-sub: #d6d3d1;
+      --text: #1c1917;
+      --text-secondary: #292524;
+      --muted: #57534e;
+      --accent: #1e3a5f;
+      --accent-strong: #8b1e3f;
+      --border: #d6d3c9;
+      --input-bg: #ffffff;
+      --input-border: #a8a29e;
+      --ok: #166534;
+      --eq-bg: #f5f2e9;
+      --eq-border: #c7c2b5;
+      --eq-text: #1c1917;
+      --radius: 3px;
+      --shadow: none;
+    }
+
+    [data-theme="oscilloscope"] {
+      --font-body: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --font-heading: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --bg: #030a07;
+      --bg-pattern: linear-gradient(rgba(34, 197, 94, 0.05) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(34, 197, 94, 0.05) 1px, transparent 1px);
+      --surface: #07140f;
+      --surface-alt: #0a1d16;
+      --header-bg: #040d09;
+      --header-text: #4ade80;
+      --header-sub: #86efac;
+      --text: #dcfce7;
+      --text-secondary: #86efac;
+      --muted: #4d7c66;
+      --accent: #22c55e;
+      --accent-strong: #4ade80;
+      --border: #14532d;
+      --input-bg: #04100b;
+      --input-border: #166534;
+      --ok: #4ade80;
+      --eq-bg: #05160f;
+      --eq-border: #166534;
+      --eq-text: #4ade80;
+      --radius: 4px;
+      --shadow: 0 0 14px rgba(34, 197, 94, 0.12);
+    }
+
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--navy);
+      font-family: var(--font-body);
+      background-color: var(--bg);
+      background-image: var(--bg-pattern);
+      background-size: 24px 24px;
+      color: var(--text);
       line-height: 1.5;
+      transition: background-color 0.2s, color 0.2s;
     }
+
     header {
-      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-      color: #ffffff;
-      padding: 1.25rem 1.5rem;
-      border-bottom: 3px solid var(--accent);
+      background: var(--header-bg);
+      color: var(--header-text);
+      padding: 1.15rem 1.5rem;
+      border-bottom: 2px solid var(--accent);
     }
     .header-inner {
       max-width: 1280px;
@@ -39,92 +145,157 @@
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 1rem;
+      gap: 0.9rem;
     }
     .brand h1 {
       margin: 0;
+      font-family: var(--font-heading);
       font-size: 1.4rem;
       letter-spacing: -0.01em;
     }
     .brand p {
       margin: 0.2rem 0 0;
-      color: #cbd5e1;
-      font-size: 0.9rem;
+      color: var(--header-sub);
+      font-size: 0.88rem;
     }
     .header-links {
       display: flex;
-      gap: 0.6rem;
+      gap: 0.55rem;
       flex-wrap: wrap;
       align-items: center;
     }
+    .theme-picker {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 0.22rem 0.55rem;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      color: var(--header-text);
+    }
+    .theme-picker select {
+      background: transparent;
+      color: var(--header-text);
+      border: none;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 0.15rem 0.2rem;
+      cursor: pointer;
+      outline: none;
+      width: auto;
+    }
+    .theme-picker select option {
+      background: #0f172a;
+      color: #f8fafc;
+    }
     .badge {
       background: var(--accent);
-      color: #fff;
-      padding: 0.25rem 0.65rem;
+      color: #020617;
+      padding: 0.24rem 0.65rem;
       border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 600;
+      font-size: 0.76rem;
+      font-weight: 700;
+      font-family: var(--font-mono);
+    }
+    [data-theme="modern-light"] .badge,
+    [data-theme="scientific-paper"] .badge {
+      color: #ffffff;
     }
     .gh-btn {
-      color: #e2e8f0;
+      color: var(--header-text);
       text-decoration: none;
-      border: 1px solid #475569;
-      padding: 0.35rem 0.75rem;
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      padding: 0.32rem 0.72rem;
       border-radius: 6px;
-      font-size: 0.85rem;
+      font-size: 0.83rem;
       transition: background 0.15s;
     }
-    .gh-btn:hover { background: #334155; }
+    .gh-btn:hover { background: rgba(255, 255, 255, 0.12); }
 
     .container {
       max-width: 1280px;
-      margin: 1.25rem auto 2.5rem;
+      margin: 1.2rem auto 2.5rem;
       padding: 0 1rem;
     }
     .tabs {
       display: flex;
       flex-wrap: wrap;
       gap: 0.45rem;
-      margin-bottom: 1rem;
+      margin-bottom: 0.95rem;
     }
     .tab-btn {
-      padding: 0.6rem 1rem;
+      padding: 0.56rem 0.95rem;
       border: 1px solid var(--border);
       background: var(--surface);
-      color: var(--slate);
-      border-radius: 8px;
+      color: var(--text-secondary);
+      border-radius: var(--radius);
       cursor: pointer;
-      font-size: 0.9rem;
+      font-family: var(--font-body);
+      font-size: 0.88rem;
       font-weight: 600;
       transition: all 0.15s;
     }
     .tab-btn:hover { border-color: var(--accent); color: var(--accent); }
     .tab-btn.active {
       background: var(--accent);
-      color: #ffffff;
+      color: #020617;
       border-color: var(--accent);
+    }
+    [data-theme="modern-light"] .tab-btn.active,
+    [data-theme="scientific-paper"] .tab-btn.active {
+      color: #ffffff;
     }
 
     .panel {
       display: none;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 1.25rem;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+      border-radius: var(--radius);
+      padding: 1.2rem;
+      box-shadow: var(--shadow);
     }
     .panel.active { display: block; }
+
+    .equation-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.6rem;
+      background: var(--eq-bg);
+      border: 1px solid var(--eq-border);
+      border-radius: var(--radius);
+      padding: 0.55rem 0.95rem;
+      margin-bottom: 1rem;
+      font-size: 0.9rem;
+      color: var(--eq-text);
+    }
+    .equation-formula {
+      font-family: "Cambria Math", "Georgia", serif;
+      font-style: italic;
+      font-size: 1.02rem;
+      letter-spacing: 0.01em;
+    }
+    .equation-tag {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      opacity: 0.85;
+    }
 
     .grid-layout {
       display: grid;
       grid-template-columns: 300px 1fr;
-      gap: 1.25rem;
+      gap: 1.2rem;
       align-items: start;
     }
     .controls {
-      background: #f8fafc;
+      background: var(--surface-alt);
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: var(--radius);
       padding: 1rem;
       display: flex;
       flex-direction: column;
@@ -132,8 +303,9 @@
     }
     .controls h3 {
       margin: 0;
-      font-size: 1rem;
-      color: var(--navy);
+      font-family: var(--font-heading);
+      font-size: 0.98rem;
+      color: var(--text);
       border-bottom: 1px solid var(--border);
       padding-bottom: 0.45rem;
     }
@@ -145,24 +317,28 @@
     .field-header {
       display: flex;
       justify-content: space-between;
-      font-size: 0.84rem;
+      font-size: 0.83rem;
       font-weight: 600;
-      color: var(--slate);
+      color: var(--text-secondary);
     }
     .field-val {
-      color: var(--accent-dark);
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--accent-strong);
+      font-family: var(--font-mono);
     }
     select, input[type="range"] {
       width: 100%;
     }
+    input[type="range"] {
+      accent-color: var(--accent);
+    }
     select {
       padding: 0.45rem 0.55rem;
-      border: 1px solid #cbd5e1;
+      border: 1px solid var(--input-border);
       border-radius: 6px;
-      background: #fff;
-      font-size: 0.88rem;
-      color: var(--navy);
+      background: var(--input-bg);
+      font-family: var(--font-body);
+      font-size: 0.86rem;
+      color: var(--text);
     }
     .btn-row {
       display: flex;
@@ -172,19 +348,25 @@
     .action-btn {
       flex: 1;
       padding: 0.5rem 0.75rem;
-      border: none;
+      border: 1px solid var(--accent);
       border-radius: 6px;
       background: var(--accent);
-      color: #fff;
-      font-weight: 600;
-      font-size: 0.86rem;
+      color: #020617;
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 0.85rem;
       cursor: pointer;
     }
-    .action-btn.secondary {
-      background: #e2e8f0;
-      color: var(--navy);
+    [data-theme="modern-light"] .action-btn,
+    [data-theme="scientific-paper"] .action-btn {
+      color: #ffffff;
     }
-    .action-btn:hover { opacity: 0.92; }
+    .action-btn.secondary {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--input-border);
+    }
+    .action-btn:hover { opacity: 0.9; }
 
     .metrics {
       display: grid;
@@ -193,22 +375,22 @@
       margin-bottom: 0.9rem;
     }
     .metric-card {
-      background: #f8fafc;
+      background: var(--surface-alt);
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: var(--radius);
       padding: 0.65rem 0.8rem;
     }
     .metric-label {
-      font-size: 0.75rem;
+      font-size: 0.73rem;
       color: var(--muted);
       text-transform: uppercase;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.04em;
     }
     .metric-value {
-      font-size: 1.05rem;
+      font-size: 1.02rem;
       font-weight: 700;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      color: var(--navy);
+      font-family: var(--font-mono);
+      color: var(--text);
       margin-top: 0.15rem;
     }
     .metric-value.ok { color: var(--ok); }
@@ -216,6 +398,9 @@
     .plot-box {
       width: 100%;
       min-height: 390px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
     }
     .plot-split {
       display: grid;
@@ -226,30 +411,35 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      margin-top: 0.75rem;
-      font-size: 0.85rem;
+      margin-top: 0.8rem;
+      font-size: 0.84rem;
     }
     th, td {
       border: 1px solid var(--border);
       padding: 0.45rem 0.65rem;
       text-align: left;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-family: var(--font-mono);
+      color: var(--text);
     }
-    th { background: #f8fafc; font-family: inherit; }
+    th {
+      background: var(--surface-alt);
+      font-family: var(--font-body);
+      color: var(--text-secondary);
+    }
     .note {
-      font-size: 0.82rem;
+      font-size: 0.81rem;
       color: var(--muted);
-      margin-top: 0.6rem;
+      margin: 0.25rem 0 0;
     }
     footer {
       text-align: center;
-      padding: 1.25rem;
-      font-size: 0.84rem;
+      padding: 1.2rem;
+      font-size: 0.83rem;
       color: var(--muted);
       border-top: 1px solid var(--border);
       background: var(--surface);
     }
-    footer a { color: var(--accent-dark); text-decoration: none; }
+    footer a { color: var(--accent-strong); text-decoration: none; }
     @media (max-width: 900px) {
       .grid-layout { grid-template-columns: 1fr; }
       .plot-split { grid-template-columns: 1fr; }
@@ -261,9 +451,18 @@
     <div class="header-inner">
       <div class="brand">
         <h1>Schrödinger Equation Solver</h1>
-        <p>Interactive Computational Quantum Mechanics &amp; Spectral Methods Lab (Dimensionless units: ℏ = 1, k<sub>B</sub> = 1)</p>
+        <p>Interactive Computational Quantum Mechanics &amp; Spectral Methods Lab (ℏ = 1, k<sub>B</sub> = 1)</p>
       </div>
       <div class="header-links">
+        <label class="theme-picker" for="ui-theme-select" title="Switch Scientific UI Theme">
+          <span>UI Theme:</span>
+          <select id="ui-theme-select" onchange="setTheme(this.value)">
+            <option value="quantum-dark">Quantum Dark (Console)</option>
+            <option value="scientific-paper">Scientific Paper (LaTeX)</option>
+            <option value="oscilloscope">Physics Oscilloscope</option>
+            <option value="modern-light">Modern Lab (Light)</option>
+          </select>
+        </label>
         <span class="badge">v1.1.0</span>
         <a class="gh-btn" href="https://github.com/debo-flow/Schrodinger-Equation-Solver" target="_blank" rel="noopener">GitHub Repo</a>
         <a class="gh-btn" href="https://github.com/debo-flow/Schrodinger-Equation-Solver/releases" target="_blank" rel="noopener">Releases</a>
@@ -285,6 +484,10 @@
     <!-- TAB 1: 1D BOUND STATES (TISE)                                -->
     <!-- ============================================================ -->
     <section id="tab-tise" class="panel active">
+      <div class="equation-bar">
+        <span class="equation-formula">Ĥ ψₙ(x) = [ −(ℏ² / 2m) d²/dx² + V(x) ] ψₙ(x) = Eₙ ψₙ(x)</span>
+        <span class="equation-tag">Stationary 1D Eigenproblem · FDM</span>
+      </div>
       <div class="grid-layout">
         <div class="controls">
           <h3>1D Potential &amp; Solver Controls</h3>
@@ -339,6 +542,10 @@
     <!-- TAB 2: QUANTUM TUNNELING                                     -->
     <!-- ============================================================ -->
     <section id="tab-tunneling" class="panel">
+      <div class="equation-bar">
+        <span class="equation-formula">J = (ℏ / m) Im(ψ* ∂ₓψ) , &nbsp;&nbsp; R(E) + T(E) = 1</span>
+        <span class="equation-tag">1D Rectangular Barrier Scattering</span>
+      </div>
       <div class="grid-layout">
         <div class="controls">
           <h3>Barrier Scattering Controls</h3>
@@ -358,7 +565,7 @@
             <div class="field-header"><span>Particle Mass (m)</span><span class="field-val" id="tun-m-val">1.0</span></div>
             <input type="range" id="tun-m" min="0.4" max="3.0" step="0.1" value="1.0" oninput="updateTunneling()" />
           </div>
-          <p class="note">Exact stationary left-incident scattering solution across [-L/2, L/2]. Notice resonant transmission peaks (T = 1) when E &gt; V₀ and qL = nπ.</p>
+          <p class="note">Exact stationary left-incident scattering solution across [-L/2, L/2]. Resonant transmission peaks (T = 1) occur when E &gt; V₀ and qL = nπ.</p>
         </div>
         <div>
           <div class="metrics" id="tun-metrics"></div>
@@ -374,6 +581,10 @@
     <!-- TAB 3: WAVEPACKET LAB (TDSE)                                 -->
     <!-- ============================================================ -->
     <section id="tab-tdse" class="panel">
+      <div class="equation-bar">
+        <span class="equation-formula">iℏ ∂ψ(x, t) / ∂t = Ĥ ψ(x, t) , &nbsp;&nbsp; (I + iΔtĤ/2ℏ) ψⁿ⁺¹ = (I − iΔtĤ/2ℏ) ψⁿ</span>
+        <span class="equation-tag">Unitary Crank–Nicolson TDSE</span>
+      </div>
       <div class="grid-layout">
         <div class="controls">
           <h3>Unitary TDSE Controls</h3>
@@ -414,6 +625,10 @@
     <!-- TAB 4: 2D QUANTUM STATES                                     -->
     <!-- ============================================================ -->
     <section id="tab-dim2d" class="panel">
+      <div class="equation-bar">
+        <span class="equation-formula">[ −(ℏ² / 2m)(∂²/∂x² + ∂²/∂y²) + V(x, y) ] ψ(x, y) = E ψ(x, y)</span>
+        <span class="equation-tag">2D Spatial Probability Density</span>
+      </div>
       <div class="grid-layout">
         <div class="controls">
           <h3>2D Quantum System Controls</h3>
@@ -449,6 +664,10 @@
     <!-- TAB 5: THERMAL PHYSICS                                       -->
     <!-- ============================================================ -->
     <section id="tab-thermal" class="panel">
+      <div class="equation-bar">
+        <span class="equation-formula">ρ(β) = e⁻ᵝᴴ / Z , &nbsp;&nbsp; F = −k_B T ln Z = U − T S , &nbsp;&nbsp; C_V = ∂U / ∂T</span>
+        <span class="equation-tag">Canonical Quantum Statistical Mechanics</span>
+      </div>
       <div class="grid-layout">
         <div class="controls">
           <h3>Canonical Ensemble Controls</h3>
@@ -480,9 +699,13 @@
     </section>
 
     <!-- ============================================================ -->
-    <!-- TAB 6: SPECTRAL / FOURIER LAB (NEW IN v1.1.0)                -->
+    <!-- TAB 6: SPECTRAL / FOURIER LAB (v1.1.0)                       -->
     <!-- ============================================================ -->
     <section id="tab-spectral" class="panel">
+      <div class="equation-bar">
+        <span class="equation-formula">Ĥ ψ = F⁻¹[ (ℏ²k² / 2m) F(ψ) ] + V(x) ψ , &nbsp;&nbsp; ψ(x) = Σ cₖ eⁱᵏˣ</span>
+        <span class="equation-tag">Periodic Fourier Spectral Solver · v1.1.0</span>
+      </div>
       <div class="grid-layout">
         <div class="controls">
           <h3>Periodic Fourier Spectral Controls</h3>
@@ -514,7 +737,7 @@
               <option value="momentum">Momentum Density |ψ̃(p)|²</option>
             </select>
           </div>
-          <p class="note">Solves periodic H = T(k) + V(x) directly in plane-wave Fourier-Galerkin space vs. 2nd-order periodic Finite Differences (FDM). Watch Fourier error plunge exponentially to machine precision by N ≈ 24.</p>
+          <p class="note">Solves periodic H = T(k) + V(x) in plane-wave Fourier-Galerkin space vs. 2nd-order periodic Finite Differences (FDM). Watch Fourier error drop exponentially to machine precision by N ≈ 24.</p>
         </div>
         <div>
           <div class="metrics" id="sp-metrics"></div>
@@ -539,22 +762,138 @@
 
   <script>
     // =========================================================================
+    // SCIENTIFIC UI THEME MANAGER + PLOTLY SYNCHRONIZATION
+    // =========================================================================
+    let activeTab = 'tise';
+    let currentTheme = 'quantum-dark';
+
+    const THEME_CONFIGS = {
+      'modern-light': {
+        paperBg: '#ffffff',
+        plotBg: '#ffffff',
+        fontColor: '#0f172a',
+        fontFamily: 'system-ui, -apple-system, sans-serif',
+        gridColor: '#e2e8f0',
+        zeroColor: '#94a3b8',
+        potentialLine: '#0f172a',
+        cursorLine: '#0f172a',
+        primary: '#2563eb',
+        secondary: '#dc2626',
+        tertiary: '#16a34a',
+        barrierFill: 'rgba(148,163,184,0.28)',
+        densityFill: 'rgba(37,99,235,0.18)',
+        palette: ['#2563eb', '#dc2626', '#16a34a', '#9333ea', '#ea580c', '#0891b2'],
+        colorscale2d: 'Viridis'
+      },
+      'quantum-dark': {
+        paperBg: '#0f172a',
+        plotBg: '#0b1222',
+        fontColor: '#e2e8f0',
+        fontFamily: 'system-ui, -apple-system, sans-serif',
+        gridColor: '#1e293b',
+        zeroColor: '#475569',
+        potentialLine: '#f8fafc',
+        cursorLine: '#cbd5e1',
+        primary: '#38bdf8',
+        secondary: '#fb7185',
+        tertiary: '#4ade80',
+        barrierFill: 'rgba(148,163,184,0.22)',
+        densityFill: 'rgba(56,189,248,0.20)',
+        palette: ['#38bdf8', '#fb7185', '#4ade80', '#c084fc', '#fbbf24', '#2dd4bf'],
+        colorscale2d: 'Electric'
+      },
+      'scientific-paper': {
+        paperBg: '#fffefb',
+        plotBg: '#fffefb',
+        fontColor: '#1c1917',
+        fontFamily: 'Georgia, Cambria, "Times New Roman", serif',
+        gridColor: '#e7e5dd',
+        zeroColor: '#78716c',
+        potentialLine: '#1c1917',
+        cursorLine: '#44403c',
+        primary: '#1e3a5f',
+        secondary: '#8b1e3f',
+        tertiary: '#2d6a4f',
+        barrierFill: 'rgba(120,113,108,0.22)',
+        densityFill: 'rgba(30,58,95,0.15)',
+        palette: ['#1e3a5f', '#8b1e3f', '#2d6a4f', '#6b4c9a', '#b45309', '#0f766e'],
+        colorscale2d: 'Cividis'
+      },
+      'oscilloscope': {
+        paperBg: '#07140f',
+        plotBg: '#040d09',
+        fontColor: '#86efac',
+        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+        gridColor: '#14532d',
+        zeroColor: '#22c55e',
+        potentialLine: '#facc15',
+        cursorLine: '#fde047',
+        primary: '#4ade80',
+        secondary: '#facc15',
+        tertiary: '#22d3ee',
+        barrierFill: 'rgba(250,204,21,0.18)',
+        densityFill: 'rgba(74,222,128,0.20)',
+        palette: ['#4ade80', '#facc15', '#22d3ee', '#fb923c', '#a3e635', '#f472b6'],
+        colorscale2d: 'Greens'
+      }
+    };
+
+    function getThemeColors() {
+      return THEME_CONFIGS[currentTheme] || THEME_CONFIGS['quantum-dark'];
+    }
+
+    function themedLayout(base) {
+      const tc = getThemeColors();
+      return {
+        ...base,
+        paper_bgcolor: tc.paperBg,
+        plot_bgcolor: tc.plotBg,
+        font: { color: tc.fontColor, family: tc.fontFamily, size: 12 },
+        xaxis: {
+          gridcolor: tc.gridColor,
+          zerolinecolor: tc.zeroColor,
+          linecolor: tc.gridColor,
+          ...(base.xaxis || {})
+        },
+        yaxis: {
+          gridcolor: tc.gridColor,
+          zerolinecolor: tc.zeroColor,
+          linecolor: tc.gridColor,
+          ...(base.yaxis || {})
+        }
+      };
+    }
+
+    function rerenderActiveTab() {
+      if (activeTab === 'tise') updateTISE();
+      if (activeTab === 'tunneling') updateTunneling();
+      if (activeTab === 'tdse') drawTDSE();
+      if (activeTab === 'dim2d') update2D();
+      if (activeTab === 'thermal') updateThermal();
+      if (activeTab === 'spectral') updateSpectral();
+    }
+
+    function setTheme(themeName) {
+      if (!THEME_CONFIGS[themeName]) return;
+      currentTheme = themeName;
+      document.documentElement.setAttribute('data-theme', themeName);
+      const sel = document.getElementById('ui-theme-select');
+      if (sel && sel.value !== themeName) sel.value = themeName;
+      try { localStorage.setItem('schrodinger_ui_theme', themeName); } catch (e) {}
+      rerenderActiveTab();
+    }
+
+    // =========================================================================
     // TAB SWITCHING
     // =========================================================================
     function switchTab(name, btn) {
+      activeTab = name;
       document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       document.getElementById('tab-' + name).classList.add('active');
       btn.classList.add('active');
       if (name !== 'tdse' && tdseRunning) toggleTDSE();
-      setTimeout(() => {
-        if (name === 'tise') updateTISE();
-        if (name === 'tunneling') updateTunneling();
-        if (name === 'tdse') drawTDSE();
-        if (name === 'dim2d') update2D();
-        if (name === 'thermal') updateThermal();
-        if (name === 'spectral') updateSpectral();
-      }, 20);
+      setTimeout(rerenderActiveTab, 20);
     }
 
     // =========================================================================
@@ -662,6 +1001,7 @@
     }
 
     function updateTISE() {
+      const tc = getThemeColors();
       const potType = document.getElementById('tise-pot').value;
       const m = parseFloat(document.getElementById('tise-m').value);
       const p1 = parseFloat(document.getElementById('tise-p1').value);
@@ -716,7 +1056,6 @@
       const minGap = Math.max(0.25, Math.min(...gaps.filter(g => g > 0.05), 1.0));
       const scale = 0.45 * minGap;
 
-      const palette = ['#2563eb', '#dc2626', '#16a34a', '#9333ea', '#ea580c', '#0891b2'];
       const yTop = Math.max(...evals) + 1.1 * minGap;
       const yBot = Math.min(...vFull, ...evals) - 0.35 * minGap;
 
@@ -725,7 +1064,7 @@
         y: vFull.map(v => (v > yTop * 1.4 ? null : v)),
         mode: 'lines',
         name: 'V(x)',
-        line: { color: '#0f172a', width: 2.5 }
+        line: { color: tc.potentialLine, width: 2.5 }
       }];
 
       const tbody = document.querySelector('#tise-table tbody');
@@ -742,7 +1081,7 @@
         const curve = Array.from(psiFull, v => mode === 'density' ? v * v : v);
         const peak = Math.max(...curve.map(Math.abs), 1e-9);
         const yPlot = curve.map(v => E + scale * (v / peak));
-        const col = palette[idx % palette.length];
+        const col = tc.palette[idx % tc.palette.length];
 
         traces.push({
           x: [xMin, xMax],
@@ -780,14 +1119,13 @@
         <div class="metric-card"><div class="metric-label">Solver Method</div><div class="metric-value ok">Tridiag Sturm</div></div>
       `;
 
-      Plotly.react('tise-plot', traces, {
+      Plotly.react('tise-plot', traces, themedLayout({
         title: `1D Energy Eigenstates on ${document.getElementById('tise-pot').selectedOptions[0].text}`,
         xaxis: { title: 'Position x [a.u.]', range: [xMin, xMax] },
         yaxis: { title: 'Energy E, V(x) [a.u.]', range: [yBot, yTop] },
-        template: 'plotly_white',
         margin: { t: 45, r: 20, b: 45, l: 55 },
         legend: { orientation: 'h', y: -0.22 }
-      }, { responsive: true });
+      }), { responsive: true });
     }
 
     // =========================================================================
@@ -830,6 +1168,7 @@
     }
 
     function updateTunneling() {
+      const tc = getThemeColors();
       const E = parseFloat(document.getElementById('tun-e').value);
       const V0 = parseFloat(document.getElementById('tun-v0').value);
       const L = parseFloat(document.getElementById('tun-l').value);
@@ -891,17 +1230,16 @@
       }
 
       Plotly.react('tun-wave-plot', [
-        { x: xs, y: barV, mode: 'lines', fill: 'tozeroy', name: 'Barrier Region', line: { color: '#94a3b8', width: 1 }, fillcolor: 'rgba(148,163,184,0.28)' },
-        { x: xs, y: dens, mode: 'lines', name: '|ψ(x)|²', line: { color: '#2563eb', width: 2.2 } },
-        { x: xs, y: rePsi, mode: 'lines', name: 'Re[ψ(x)]', line: { color: '#16a34a', width: 1.3, dash: 'dot' } }
-      ], {
+        { x: xs, y: barV, mode: 'lines', fill: 'tozeroy', name: 'Barrier Region', line: { color: tc.zeroColor, width: 1 }, fillcolor: tc.barrierFill },
+        { x: xs, y: dens, mode: 'lines', name: '|ψ(x)|²', line: { color: tc.primary, width: 2.2 } },
+        { x: xs, y: rePsi, mode: 'lines', name: 'Re[ψ(x)]', line: { color: tc.tertiary, width: 1.4, dash: 'dot' } }
+      ], themedLayout({
         title: `Stationary Scattering Wave (E=${E.toFixed(1)}, V₀=${V0.toFixed(1)})`,
         xaxis: { title: 'Position x [a.u.]' },
         yaxis: { title: 'Amplitude / |ψ|²' },
-        template: 'plotly_white',
         margin: { t: 45, r: 15, b: 45, l: 50 },
         legend: { orientation: 'h', y: -0.22 }
-      }, { responsive: true });
+      }), { responsive: true });
 
       const eMax = Math.max(12.0, V0 * 2.0);
       const eGrid = [], tGrid = [], rGrid = [];
@@ -912,18 +1250,17 @@
       }
 
       Plotly.react('tun-rt-plot', [
-        { x: eGrid, y: tGrid, mode: 'lines', name: 'Transmission T(E)', line: { color: '#2563eb', width: 2.2 } },
-        { x: eGrid, y: rGrid, mode: 'lines', name: 'Reflection R(E)', line: { color: '#dc2626', width: 2.0 } },
-        { x: [E, E], y: [0, 1.05], mode: 'lines', name: `Current E=${E.toFixed(1)}`, line: { color: '#0f172a', dash: 'dash', width: 1.5 } },
-        { x: [V0, V0], y: [0, 1.05], mode: 'lines', name: `Barrier V₀=${V0.toFixed(1)}`, line: { color: '#64748b', dash: 'dot', width: 1.3 } }
-      ], {
+        { x: eGrid, y: tGrid, mode: 'lines', name: 'Transmission T(E)', line: { color: tc.primary, width: 2.2 } },
+        { x: eGrid, y: rGrid, mode: 'lines', name: 'Reflection R(E)', line: { color: tc.secondary, width: 2.0 } },
+        { x: [E, E], y: [0, 1.05], mode: 'lines', name: `Current E=${E.toFixed(1)}`, line: { color: tc.cursorLine, dash: 'dash', width: 1.5 } },
+        { x: [V0, V0], y: [0, 1.05], mode: 'lines', name: `Barrier V₀=${V0.toFixed(1)}`, line: { color: tc.zeroColor, dash: 'dot', width: 1.3 } }
+      ], themedLayout({
         title: 'Transmission & Reflection Spectrum',
         xaxis: { title: 'Incident Energy E [a.u.]' },
         yaxis: { title: 'Probability', range: [-0.04, 1.08] },
-        template: 'plotly_white',
         margin: { t: 45, r: 15, b: 45, l: 50 },
         legend: { orientation: 'h', y: -0.22 }
-      }, { responsive: true });
+      }), { responsive: true });
     }
 
     // =========================================================================
@@ -1029,6 +1366,7 @@
     }
 
     function drawTDSE() {
+      const tc = getThemeColors();
       const dens = new Array(TDSE_N);
       let norm = 0, ex = 0, ex2 = 0, pRight = 0;
       for (let i = 0; i < TDSE_N; i++) {
@@ -1051,16 +1389,15 @@
       `;
 
       Plotly.react('tdse-plot', [
-        { x: tdseX, y: vScaled, mode: 'lines', fill: 'tozeroy', name: 'Scaled V(x)', line: { color: '#64748b', width: 1.2 }, fillcolor: 'rgba(148,163,184,0.22)' },
-        { x: tdseX, y: dens, mode: 'lines', fill: 'tozeroy', name: '|ψ(x, t)|²', line: { color: '#2563eb', width: 2.3 }, fillcolor: 'rgba(37,99,235,0.18)' }
-      ], {
+        { x: tdseX, y: vScaled, mode: 'lines', fill: 'tozeroy', name: 'Scaled V(x)', line: { color: tc.zeroColor, width: 1.2 }, fillcolor: tc.barrierFill },
+        { x: tdseX, y: dens, mode: 'lines', fill: 'tozeroy', name: '|ψ(x, t)|²', line: { color: tc.primary, width: 2.3 }, fillcolor: tc.densityFill }
+      ], themedLayout({
         title: `Wavepacket Time Evolution (t = ${tdseTime.toFixed(3)})`,
         xaxis: { title: 'Position x [a.u.]', range: [TDSE_XMIN, TDSE_XMAX] },
         yaxis: { title: 'Probability Density |ψ(x, t)|²', range: [0, 0.8] },
-        template: 'plotly_white',
         margin: { t: 45, r: 20, b: 45, l: 55 },
         legend: { orientation: 'h', y: -0.2 }
-      }, { responsive: true });
+      }), { responsive: true });
     }
 
     function tdseLoop() {
@@ -1094,6 +1431,7 @@
     function fact(n) { let r = 1; for (let i = 2; i <= n; i++) r *= i; return r; }
 
     function update2D() {
+      const tc = getThemeColors();
       const pot = document.getElementById('d2-pot').value;
       const nx = parseInt(document.getElementById('d2-nx').value, 10);
       const ny = parseInt(document.getElementById('d2-ny').value, 10);
@@ -1156,18 +1494,17 @@
       Plotly.react('d2-plot', [{
         x: xs, y: ys, z: z,
         type: 'contour',
-        colorscale: 'Viridis',
+        colorscale: tc.colorscale2d,
         contours: { coloring: 'heatmap' },
-        colorbar: { title: '|ψ|²' }
-      }], {
+        colorbar: { title: '|ψ|²', tickfont: { color: tc.fontColor }, titlefont: { color: tc.fontColor } }
+      }], themedLayout({
         title: pot === 'ho2d'
           ? `2D Harmonic Oscillator |ψ(${nx}, ${ny})|²`
           : `2D Infinite Box |ψ(${nx + 1}, ${ny + 1})|²`,
         xaxis: { title: 'x [a.u.]' },
         yaxis: { title: 'y [a.u.]', scaleanchor: 'x' },
-        template: 'plotly_white',
         margin: { t: 45, r: 20, b: 45, l: 55 }
-      }, { responsive: true });
+      }), { responsive: true });
     }
 
     // =========================================================================
@@ -1202,6 +1539,7 @@
     }
 
     function updateThermal() {
+      const tc = getThemeColors();
       const model = document.getElementById('th-model').value;
       const T = parseFloat(document.getElementById('th-t').value);
       const hw = parseFloat(document.getElementById('th-w').value);
@@ -1225,33 +1563,31 @@
       }
 
       Plotly.react('th-thermo-plot', [
-        { x: tArr, y: uArr, mode: 'lines', name: 'Internal Energy U(T)', line: { color: '#2563eb', width: 2.2 } },
-        { x: tArr, y: sArr, mode: 'lines', name: 'Entropy S(T)', line: { color: '#16a34a', width: 2.0 } },
-        { x: tArr, y: cvArr, mode: 'lines', name: 'Heat Capacity C_V(T)', line: { color: '#dc2626', width: 2.2 } },
-        { x: [T, T], y: [0, Math.max(...uArr, ...sArr, 1.2)], mode: 'lines', name: `T=${T.toFixed(2)}`, line: { color: '#0f172a', dash: 'dash', width: 1.4 } }
-      ], {
+        { x: tArr, y: uArr, mode: 'lines', name: 'Internal Energy U(T)', line: { color: tc.primary, width: 2.2 } },
+        { x: tArr, y: sArr, mode: 'lines', name: 'Entropy S(T)', line: { color: tc.tertiary, width: 2.0 } },
+        { x: tArr, y: cvArr, mode: 'lines', name: 'Heat Capacity C_V(T)', line: { color: tc.secondary, width: 2.2 } },
+        { x: [T, T], y: [0, Math.max(...uArr, ...sArr, 1.2)], mode: 'lines', name: `T=${T.toFixed(2)}`, line: { color: tc.cursorLine, dash: 'dash', width: 1.4 } }
+      ], themedLayout({
         title: 'Thermodynamic Properties vs. Temperature',
         xaxis: { title: 'Temperature T [a.u.]' },
         yaxis: { title: 'Value [a.u. / k_B]' },
-        template: 'plotly_white',
         margin: { t: 45, r: 15, b: 45, l: 50 },
         legend: { orientation: 'h', y: -0.22 }
-      }, { responsive: true });
+      }), { responsive: true });
 
       const labels = cur.pops.map((_, n) => `n=${n}`);
       Plotly.react('th-pop-plot', [{
         x: labels,
         y: cur.pops,
         type: 'bar',
-        marker: { color: '#2563eb' },
+        marker: { color: tc.primary },
         name: 'pₙ(T)'
-      }], {
+      }], themedLayout({
         title: `Canonical Boltzmann Occupations (T = ${T.toFixed(2)})`,
         xaxis: { title: 'Energy Eigenstate' },
         yaxis: { title: 'Occupation Probability pₙ', range: [0, 1.05] },
-        template: 'plotly_white',
         margin: { t: 45, r: 15, b: 45, l: 50 }
-      }, { responsive: true });
+      }), { responsive: true });
     }
 
     // =========================================================================
@@ -1321,7 +1657,6 @@
       const xGrid = Array.from({ length: N }, (_, j) => xMin + j * dx);
       const vGrid = xGrid.map(x => evalPeriodicPotential(potType, amp, x));
 
-      // Real DFT of even periodic potential V(x_j)
       const vHat = new Float64Array(N);
       for (let r = 0; r < N; r++) {
         let sum = 0.0;
@@ -1329,7 +1664,6 @@
         vHat[r] = sum / N;
       }
 
-      // Wavenumbers in FFT order: m = 0..N/2-1, -N/2..-1
       const kGrid = Array.from({ length: N }, (_, a) => (a < N / 2 ? a : a - N));
       const H = Array.from({ length: N }, (_, a) => {
         const row = new Float64Array(N);
@@ -1371,7 +1705,6 @@
         return vals.slice(0, numStates);
       }
       if (potType === 'cosine' || potType === 'periodic_ho') {
-        // Exact tridiagonal plane-wave reference on m = -24..24 (49 modes -> < 1e-14 error)
         const K = 24;
         const M = 2 * K + 1;
         const c0 = potType === 'periodic_ho' ? amp * amp : 0.0;
@@ -1385,11 +1718,11 @@
         }
         return solveTridiagLowestK(diag, off, numStates).evals;
       }
-      // Bi-harmonic smooth lattice: N=44 spectral Galerkin is accurate to ~1e-14
       return solvePeriodicSpectral(potType, amp, 44).evals.slice(0, numStates);
     }
 
     function updateSpectral() {
+      const tc = getThemeColors();
       const potType = document.getElementById('sp-pot').value;
       const amp = parseFloat(document.getElementById('sp-amp').value);
       const N = parseInt(document.getElementById('sp-n').value, 10);
@@ -1406,7 +1739,6 @@
       const sp = solvePeriodicSpectral(potType, amp, N);
       const fdm = solvePeriodicFDM(potType, amp, N);
 
-      // Reconstruct real-space eigenfunction psi(x_j) = (1/sqrt(L)) * sum_a u_a * exp(i * 2pi * a * j / N)
       const uVec = sp.evecs[stateIdx];
       const psiReArr = new Float64Array(N);
       const psiImArr = new Float64Array(N);
@@ -1425,7 +1757,6 @@
       const densX = Array.from({ length: N }, (_, j) => psiReArr[j] * psiReArr[j] + psiImArr[j] * psiImArr[j]);
       const normCheck = densX.reduce((s, v) => s + v * sp.dx, 0);
 
-      // Shift k-grid and Fourier magnitudes for monotonic plotting
       const half = Math.floor(N / 2);
       const shiftedK = [];
       const shiftedCoeffs = [];
@@ -1448,59 +1779,52 @@
         <div class="metric-card"><div class="metric-label">Norm ∫|ψ|²dx</div><div class="metric-value ok">${normCheck.toFixed(6)}</div></div>
       `;
 
-      // Plot 1: Real-space density & periodic potential
       const vMin = Math.min(...sp.vGrid), vMax = Math.max(...sp.vGrid);
       const vSpan = Math.max(vMax - vMin, 1.0);
       const densPeak = Math.max(...densX, 1e-9);
-      const vScaled = sp.vGrid.map(v => v);
       const densOnE = densX.map(d => sp.evals[stateIdx] + 0.45 * vSpan * (d / densPeak));
 
       Plotly.react('sp-real-plot', [
-        { x: sp.xGrid, y: vScaled, mode: 'lines', name: 'V(x)', line: { color: '#0f172a', width: 2.2 } },
-        { x: [sp.xMin, sp.xMin + sp.L], y: [sp.evals[stateIdx], sp.evals[stateIdx]], mode: 'lines', name: `E_${stateIdx} = ${sp.evals[stateIdx].toFixed(4)}`, line: { color: '#2563eb', dash: 'dash', width: 1.3 } },
-        { x: sp.xGrid, y: densOnE, mode: 'lines+markers', name: `Scaled |ψ_${stateIdx}(x)|²`, line: { color: '#2563eb', width: 2.0 }, marker: { size: 4 } }
-      ], {
+        { x: sp.xGrid, y: sp.vGrid, mode: 'lines', name: 'V(x)', line: { color: tc.potentialLine, width: 2.2 } },
+        { x: [sp.xMin, sp.xMin + sp.L], y: [sp.evals[stateIdx], sp.evals[stateIdx]], mode: 'lines', name: `E_${stateIdx} = ${sp.evals[stateIdx].toFixed(4)}`, line: { color: tc.primary, dash: 'dash', width: 1.3 } },
+        { x: sp.xGrid, y: densOnE, mode: 'lines+markers', name: `Scaled |ψ_${stateIdx}(x)|²`, line: { color: tc.primary, width: 2.0 }, marker: { size: 4 } }
+      ], themedLayout({
         title: `Real-Space Periodic State n=${stateIdx} (N=${N})`,
         xaxis: { title: 'Position x [rad]' },
         yaxis: { title: 'Energy / Scaled |ψ(x)|²' },
-        template: 'plotly_white',
         margin: { t: 45, r: 15, b: 45, l: 55 },
         legend: { orientation: 'h', y: -0.22 }
-      }, { responsive: true });
+      }), { responsive: true });
 
-      // Plot 2: Fourier Coefficients or Momentum-Space Density
       if (kMode === 'coeffs') {
         Plotly.react('sp-fourier-plot', [{
           x: shiftedK,
           y: shiftedCoeffs,
           mode: 'lines+markers',
           name: '|cₖ|',
-          line: { color: '#dc2626', width: 2.0 },
+          line: { color: tc.secondary, width: 2.0 },
           marker: { size: 5 }
-        }], {
+        }], themedLayout({
           title: `Fourier Series Spectrum |cₖ| (State n=${stateIdx})`,
           xaxis: { title: 'Wavenumber k' },
           yaxis: { title: '|cₖ| (log scale)', type: 'log', range: [-16, 0.5] },
-          template: 'plotly_white',
           margin: { t: 45, r: 15, b: 45, l: 55 }
-        }, { responsive: true });
+        }), { responsive: true });
       } else {
         Plotly.react('sp-fourier-plot', [{
           x: shiftedK,
           y: shiftedMomDens,
           type: 'bar',
           name: '|ψ̃(p)|²',
-          marker: { color: '#dc2626' }
-        }], {
+          marker: { color: tc.secondary }
+        }], themedLayout({
           title: `Momentum-Space Density |ψ̃(p)|² (State n=${stateIdx})`,
           xaxis: { title: 'Momentum p = ℏk' },
           yaxis: { title: '|ψ̃(p)|²' },
-          template: 'plotly_white',
           margin: { t: 45, r: 15, b: 45, l: 55 }
-        }, { responsive: true });
+        }), { responsive: true });
       }
 
-      // Plot 3: Convergence study (FDM vs Fourier Spectral across N = 8..32)
       const nSweep = [8, 12, 16, 20, 24, 32];
       const spErrs = [];
       const fdmErrs = [];
@@ -1514,18 +1838,16 @@
       });
 
       Plotly.react('sp-conv-plot', [
-        { x: nSweep, y: fdmErrs, mode: 'lines+markers', name: '2nd-Order Periodic FDM (Algebraic O(N⁻²))', line: { color: '#dc2626', width: 2.2 }, marker: { size: 7 } },
-        { x: nSweep, y: spErrs, mode: 'lines+markers', name: 'Fourier Spectral Method (Exponential Convergence)', line: { color: '#16a34a', width: 2.4 }, marker: { size: 7 } }
-      ], {
+        { x: nSweep, y: fdmErrs, mode: 'lines+markers', name: '2nd-Order Periodic FDM (Algebraic O(N⁻²))', line: { color: tc.secondary, width: 2.2 }, marker: { size: 7 } },
+        { x: nSweep, y: spErrs, mode: 'lines+markers', name: 'Fourier Spectral Method (Exponential Convergence)', line: { color: tc.tertiary, width: 2.4 }, marker: { size: 7 } }
+      ], themedLayout({
         title: 'Eigenvalue Convergence Benchmark: 2nd-Order FDM vs. Fourier Spectral Method (Lowest 4 States)',
         xaxis: { title: 'Number of Grid Points N' },
         yaxis: { title: 'Max |E_num − E_ref| (log scale)', type: 'log' },
-        template: 'plotly_white',
         margin: { t: 45, r: 20, b: 45, l: 65 },
         legend: { orientation: 'h', y: -0.22 }
-      }, { responsive: true });
+      }), { responsive: true });
 
-      // Comparison Table
       const tbody = document.querySelector('#sp-table tbody');
       tbody.innerHTML = '';
       for (let i = 0; i < numCompare; i++) {
@@ -1536,8 +1858,16 @@
       }
     }
 
-    // Initialize on load
+    // Initialize saved scientific theme on load
     window.addEventListener('DOMContentLoaded', () => {
+      let saved = 'quantum-dark';
+      try {
+        const stored = localStorage.getItem('schrodinger_ui_theme');
+        if (stored && THEME_CONFIGS[stored]) saved = stored;
+      } catch (e) {}
+      currentTheme = saved;
+      document.documentElement.setAttribute('data-theme', saved);
+      document.getElementById('ui-theme-select').value = saved;
       updateTISE();
       resetTDSE();
     });
