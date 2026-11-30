@@ -1,5 +1,5 @@
 """
-Schrödinger Equation Solver (v1.1.0)
+Schrödinger Equation Solver (v1.2.0)
 Modular computational quantum mechanics platform for 1D, 2D, and 3D systems.
 """
 
@@ -31,6 +31,7 @@ from .api import (
     QuantumResearchWorkflow
 )
 from .spectral import SpectralMethodEngine
+from .fem import FEMEngine
 
 __all__ = [
     "__version__",
@@ -59,5 +60,6 @@ __all__ = [
     "QuantumAnalysis",
     "QuantumExperiment",
     "QuantumResearchWorkflow",
-    "SpectralMethodEngine"
+    "SpectralMethodEngine",
+    "FEMEngine"
 ]
