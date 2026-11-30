@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Schrödinger Equation Solver v1.0.0 — Interactive Quantum Laboratory</title>
+  <title>Schrödinger Equation Solver v1.1.0 — Interactive Quantum Laboratory</title>
   <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
   <style>
     :root {
@@ -215,13 +215,14 @@
 
     .plot-box {
       width: 100%;
-      min-height: 410px;
+      min-height: 390px;
     }
     .plot-split {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 0.9rem;
     }
+    .mt-1 { margin-top: 0.9rem; }
     table {
       width: 100%;
       border-collapse: collapse;
@@ -260,12 +261,12 @@
     <div class="header-inner">
       <div class="brand">
         <h1>Schrödinger Equation Solver</h1>
-        <p>Interactive Computational Quantum Mechanics Laboratory (Dimensionless units: ℏ = 1, k<sub>B</sub> = 1)</p>
+        <p>Interactive Computational Quantum Mechanics &amp; Spectral Methods Lab (Dimensionless units: ℏ = 1, k<sub>B</sub> = 1)</p>
       </div>
       <div class="header-links">
-        <span class="badge">v1.0.0</span>
+        <span class="badge">v1.1.0</span>
         <a class="gh-btn" href="https://github.com/debo-flow/Schrodinger-Equation-Solver" target="_blank" rel="noopener">GitHub Repo</a>
-        <a class="gh-btn" href="https://github.com/debo-flow/Schrodinger-Equation-Solver/releases/tag/v1.0.0" target="_blank" rel="noopener">Release v1.0.0</a>
+        <a class="gh-btn" href="https://github.com/debo-flow/Schrodinger-Equation-Solver/releases" target="_blank" rel="noopener">Releases</a>
       </div>
     </div>
   </header>
@@ -277,6 +278,7 @@
       <button class="tab-btn" onclick="switchTab('tdse', this)">3. Wavepacket Lab (TDSE)</button>
       <button class="tab-btn" onclick="switchTab('dim2d', this)">4. 2D Quantum States</button>
       <button class="tab-btn" onclick="switchTab('thermal', this)">5. Thermal Physics</button>
+      <button class="tab-btn" onclick="switchTab('spectral', this)">6. Spectral / Fourier Lab</button>
     </div>
 
     <!-- ============================================================ -->
@@ -476,10 +478,62 @@
         </div>
       </div>
     </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 6: SPECTRAL / FOURIER LAB (NEW IN v1.1.0)                -->
+    <!-- ============================================================ -->
+    <section id="tab-spectral" class="panel">
+      <div class="grid-layout">
+        <div class="controls">
+          <h3>Periodic Fourier Spectral Controls</h3>
+          <div class="field">
+            <div class="field-header"><span>Periodic Potential (L = 2π)</span></div>
+            <select id="sp-pot" onchange="updateSpectral()">
+              <option value="cosine">Periodic Cosine (Mathieu): V₀ cos(x)</option>
+              <option value="periodic_ho">Periodic Harmonic-Like: ω²(1 − cos x)</option>
+              <option value="double_cos">Bi-Harmonic Lattice: V₀(cos x + ½ cos 2x)</option>
+              <option value="free">Periodic Free Particle: V(x) = 0</option>
+            </select>
+          </div>
+          <div class="field">
+            <div class="field-header"><span id="sp-amp-lbl">Amplitude (V₀)</span><span class="field-val" id="sp-amp-val">2.0</span></div>
+            <input type="range" id="sp-amp" min="0.4" max="5.0" step="0.2" value="2.0" oninput="updateSpectral()" />
+          </div>
+          <div class="field">
+            <div class="field-header"><span>Grid Points (N)</span><span class="field-val" id="sp-n-val">24</span></div>
+            <input type="range" id="sp-n" min="8" max="36" step="4" value="24" oninput="updateSpectral()" />
+          </div>
+          <div class="field">
+            <div class="field-header"><span>Inspect Eigenstate (n)</span><span class="field-val" id="sp-state-val">0</span></div>
+            <input type="range" id="sp-state" min="0" max="4" step="1" value="0" oninput="updateSpectral()" />
+          </div>
+          <div class="field">
+            <div class="field-header"><span>Fourier Plot Mode</span></div>
+            <select id="sp-kmode" onchange="updateSpectral()">
+              <option value="coeffs">Fourier Coefficients |cₖ| (log scale)</option>
+              <option value="momentum">Momentum Density |ψ̃(p)|²</option>
+            </select>
+          </div>
+          <p class="note">Solves periodic H = T(k) + V(x) directly in plane-wave Fourier-Galerkin space vs. 2nd-order periodic Finite Differences (FDM). Watch Fourier error plunge exponentially to machine precision by N ≈ 24.</p>
+        </div>
+        <div>
+          <div class="metrics" id="sp-metrics"></div>
+          <div class="plot-split">
+            <div id="sp-real-plot" class="plot-box"></div>
+            <div id="sp-fourier-plot" class="plot-box"></div>
+          </div>
+          <div id="sp-conv-plot" class="plot-box mt-1"></div>
+          <table id="sp-table">
+            <thead><tr><th>State n</th><th>Spectral Eₙ (N)</th><th>FDM 2nd-Order Eₙ (N)</th><th>High-Res Ref Eₙ</th><th>Spectral |Err|</th><th>FDM |Err|</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer>
-    <strong>Schrödinger Equation Solver v1.0.0</strong> · BSD-3-Clause License ·
+    <strong>Schrödinger Equation Solver v1.1.0</strong> · BSD-3-Clause License ·
     <a href="https://github.com/debo-flow/Schrodinger-Equation-Solver" target="_blank" rel="noopener">Source Code &amp; Python Package on GitHub</a>
   </footer>
 
@@ -499,6 +553,7 @@
         if (name === 'tdse') drawTDSE();
         if (name === 'dim2d') update2D();
         if (name === 'thermal') updateThermal();
+        if (name === 'spectral') updateSpectral();
       }, 20);
     }
 
@@ -556,7 +611,6 @@
       const offSq = new Float64Array(n - 1);
       for (let i = 0; i < n - 1; i++) offSq[i] = off[i] * off[i];
 
-      // Gershgorin spectral bounds
       let lo = Infinity, hi = -Infinity;
       for (let i = 0; i < n; i++) {
         const rad = (i > 0 ? Math.abs(off[i - 1]) : 0) + (i < n - 1 ? Math.abs(off[i]) : 0);
@@ -577,7 +631,6 @@
         const lam = 0.5 * (a + b);
         evals.push(lam);
 
-        // Shifted inverse iteration + Gram-Schmidt
         const shift = lam + 1e-9;
         const shiftedDiag = new Float64Array(n);
         for (let i = 0; i < n; i++) shiftedDiag[i] = diag[i] - shift;
@@ -598,7 +651,6 @@
           norm = Math.sqrt(norm) || 1;
           for (let i = 0; i < n; i++) v[i] /= norm;
         }
-        // Standardize sign: peak entry positive
         let maxAbs = 0, maxSign = 1;
         for (let i = 0; i < n; i++) {
           if (Math.abs(v[i]) > maxAbs) { maxAbs = Math.abs(v[i]); maxSign = v[i] >= 0 ? 1 : -1; }
@@ -660,7 +712,6 @@
       const { evals, evecs } = solveTridiagLowestK(diag, off, k);
       const vFull = xFull.map(vFunc);
 
-      // Visual scaling separate from physical energies
       const gaps = evals.length > 1 ? evals.slice(1).map((e, i) => e - evals[i]) : [Math.max(1.0, Math.abs(evals[0]))];
       const minGap = Math.max(0.25, Math.min(...gaps.filter(g => g > 0.05), 1.0));
       const scale = 0.45 * minGap;
@@ -685,7 +736,6 @@
         const psiFull = new Float64Array(N);
         for (let i = 0; i < nInt; i++) psiFull[i + 1] = vec[i] / Math.sqrt(dx);
 
-        // Trapezoid norm verification
         let normInt = 0;
         for (let i = 0; i < N - 1; i++) normInt += 0.5 * (psiFull[i] * psiFull[i] + psiFull[i + 1] * psiFull[i + 1]) * dx;
 
@@ -709,7 +759,6 @@
           line: { color: col, width: 2 }
         });
 
-        // Exact analytical reference where closed form exists
         let ref = null;
         if (potType === 'harmonic') ref = p1 * (idx + 0.5);
         else if (potType === 'isw') ref = Math.pow(idx + 1, 2) * Math.PI * Math.PI / (2.0 * m * p1 * p1);
@@ -802,7 +851,6 @@
         <div class="metric-card"><div class="metric-label">Regime</div><div class="metric-value">${E < V0 ? 'Tunneling' : (E > V0 ? 'Over-Barrier' : 'Threshold')}</div></div>
       `;
 
-      // Spatial wave plot
       const xs = [], dens = [], rePsi = [], barV = [];
       const xSpan = Math.max(4.5, L + 3.0);
       const N = 260;
@@ -855,7 +903,6 @@
         legend: { orientation: 'h', y: -0.22 }
       }, { responsive: true });
 
-      // T(E) and R(E) spectrum
       const eMax = Math.max(12.0, V0 * 2.0);
       const eGrid = [], tGrid = [], rGrid = [];
       for (let i = 1; i <= 160; i++) {
@@ -920,7 +967,6 @@
       }
       psiRe[0] = psiIm[0] = psiRe[TDSE_N - 1] = psiIm[TDSE_N - 1] = 0.0;
 
-      // Normalize
       let normSq = 0;
       for (let i = 0; i < TDSE_N; i++) normSq += (psiRe[i] * psiRe[i] + psiIm[i] * psiIm[i]) * TDSE_DX;
       const inv = 1.0 / Math.sqrt(normSq);
@@ -932,10 +978,9 @@
     function stepCrankNicolson() {
       const n = TDSE_N - 2;
       const alpha = 0.5 / (TDSE_DX * TDSE_DX);
-      const c = 0.5 * TDSE_DT; // dt / (2 hbar)
-      const offIm = -c * alpha; // off-diagonal of I + i*c*H is purely imaginary
+      const c = 0.5 * TDSE_DT;
+      const offIm = -c * alpha;
 
-      // RHS: r = (I - i*c*H) psi
       const rRe = new Float64Array(n);
       const rIm = new Float64Array(n);
       for (let j = 0; j < n; j++) {
@@ -947,7 +992,6 @@
         rIm[j] = psiIm[idx] - c * hRe;
       }
 
-      // Complex Thomas algorithm for (I + i*c*H) psi_next = r
       const cPrimeRe = new Float64Array(n);
       const cPrimeIm = new Float64Array(n);
       const dPrimeRe = new Float64Array(n);
@@ -960,7 +1004,6 @@
         let numRe = rRe[j], numIm = rIm[j];
 
         if (j > 0) {
-          // a = (0, offIm); a * cPrime[j-1] = (-offIm * cPrimeIm, offIm * cPrimeRe)
           denRe -= -offIm * cPrimeIm[j - 1];
           denIm -= offIm * cPrimeRe[j - 1];
           numRe -= -offIm * dPrimeIm[j - 1];
@@ -968,7 +1011,6 @@
         }
         const denMag = denRe * denRe + denIm * denIm;
         if (j < n - 1) {
-          // (0 + i*offIm) / (denRe + i*denIm)
           cPrimeRe[j] = (offIm * denIm) / denMag;
           cPrimeIm[j] = (offIm * denRe) / denMag;
         }
@@ -1210,6 +1252,288 @@
         template: 'plotly_white',
         margin: { t: 45, r: 15, b: 45, l: 50 }
       }, { responsive: true });
+    }
+
+    // =========================================================================
+    // 6. SPECTRAL / FOURIER LAB (v1.1.0: FOURIER-GALERKIN VS PERIODIC FDM)
+    // =========================================================================
+    function jacobiEigen(mat) {
+      const n = mat.length;
+      const A = Array.from({ length: n }, (_, i) => Float64Array.from(mat[i]));
+      const V = Array.from({ length: n }, (_, i) => {
+        const row = new Float64Array(n);
+        row[i] = 1.0;
+        return row;
+      });
+
+      for (let sweep = 0; sweep < 45; sweep++) {
+        let maxOff = 0.0;
+        for (let p = 0; p < n - 1; p++) {
+          for (let q = p + 1; q < n; q++) {
+            const apq = A[p][q];
+            const absApq = Math.abs(apq);
+            if (absApq > maxOff) maxOff = absApq;
+            if (absApq < 1e-14) continue;
+
+            const app = A[p][p], aqq = A[q][q];
+            const tau = (aqq - app) / (2.0 * apq);
+            const t = (tau >= 0 ? 1.0 : -1.0) / (Math.abs(tau) + Math.sqrt(1.0 + tau * tau));
+            const c = 1.0 / Math.sqrt(1.0 + t * t);
+            const s = t * c;
+
+            A[p][p] = app - t * apq;
+            A[q][q] = aqq + t * apq;
+            A[p][q] = 0.0;
+            A[q][p] = 0.0;
+
+            for (let r = 0; r < n; r++) {
+              if (r !== p && r !== q) {
+                const arp = A[r][p], arq = A[r][q];
+                A[r][p] = A[p][r] = c * arp - s * arq;
+                A[r][q] = A[q][r] = s * arp + c * arq;
+              }
+              const vrp = V[r][p], vrq = V[r][q];
+              V[r][p] = c * vrp - s * vrq;
+              V[r][q] = s * vrp + c * vrq;
+            }
+          }
+        }
+        if (maxOff < 1e-14) break;
+      }
+
+      const idx = Array.from({ length: n }, (_, i) => i).sort((a, b) => A[a][a] - A[b][b]);
+      const evals = idx.map(i => A[i][i]);
+      const evecs = idx.map(col => Float64Array.from({ length: n }, (_, r) => V[r][col]));
+      return { evals, evecs };
+    }
+
+    function evalPeriodicPotential(potType, amp, x) {
+      if (potType === 'cosine') return amp * Math.cos(x);
+      if (potType === 'periodic_ho') return (amp * amp) * (1.0 - Math.cos(x));
+      if (potType === 'double_cos') return amp * (Math.cos(x) + 0.5 * Math.cos(2.0 * x));
+      return 0.0;
+    }
+
+    function solvePeriodicSpectral(potType, amp, N) {
+      const L = 2.0 * Math.PI;
+      const xMin = potType === 'periodic_ho' ? -Math.PI : 0.0;
+      const dx = L / N;
+      const xGrid = Array.from({ length: N }, (_, j) => xMin + j * dx);
+      const vGrid = xGrid.map(x => evalPeriodicPotential(potType, amp, x));
+
+      // Real DFT of even periodic potential V(x_j)
+      const vHat = new Float64Array(N);
+      for (let r = 0; r < N; r++) {
+        let sum = 0.0;
+        for (let j = 0; j < N; j++) sum += vGrid[j] * Math.cos((2.0 * Math.PI * r * j) / N);
+        vHat[r] = sum / N;
+      }
+
+      // Wavenumbers in FFT order: m = 0..N/2-1, -N/2..-1
+      const kGrid = Array.from({ length: N }, (_, a) => (a < N / 2 ? a : a - N));
+      const H = Array.from({ length: N }, (_, a) => {
+        const row = new Float64Array(N);
+        for (let b = 0; b < N; b++) {
+          const diff = (a - b + N) % N;
+          row[b] = vHat[diff];
+        }
+        row[a] += 0.5 * kGrid[a] * kGrid[a];
+        return row;
+      });
+
+      const { evals, evecs } = jacobiEigen(H);
+      return { xMin, L, dx, xGrid, vGrid, kGrid, evals, evecs };
+    }
+
+    function solvePeriodicFDM(potType, amp, N) {
+      const L = 2.0 * Math.PI;
+      const xMin = potType === 'periodic_ho' ? -Math.PI : 0.0;
+      const dx = L / N;
+      const kin = 0.5 / (dx * dx);
+      const H = Array.from({ length: N }, () => new Float64Array(N));
+      for (let j = 0; j < N; j++) {
+        const x = xMin + j * dx;
+        H[j][j] = 2.0 * kin + evalPeriodicPotential(potType, amp, x);
+        H[j][(j + 1) % N] = -kin;
+        H[j][(j - 1 + N) % N] = -kin;
+      }
+      return jacobiEigen(H);
+    }
+
+    function getSpectralReferenceEnergies(potType, amp, numStates) {
+      if (potType === 'free') {
+        const vals = [0.0];
+        let m = 1;
+        while (vals.length < numStates) {
+          vals.push(0.5 * m * m, 0.5 * m * m);
+          m++;
+        }
+        return vals.slice(0, numStates);
+      }
+      if (potType === 'cosine' || potType === 'periodic_ho') {
+        // Exact tridiagonal plane-wave reference on m = -24..24 (49 modes -> < 1e-14 error)
+        const K = 24;
+        const M = 2 * K + 1;
+        const c0 = potType === 'periodic_ho' ? amp * amp : 0.0;
+        const c1 = potType === 'periodic_ho' ? -(amp * amp) : amp;
+        const diag = new Float64Array(M);
+        const off = new Float64Array(M - 1);
+        for (let i = 0; i < M; i++) {
+          const m = i - K;
+          diag[i] = 0.5 * m * m + c0;
+          if (i < M - 1) off[i] = 0.5 * c1;
+        }
+        return solveTridiagLowestK(diag, off, numStates).evals;
+      }
+      // Bi-harmonic smooth lattice: N=44 spectral Galerkin is accurate to ~1e-14
+      return solvePeriodicSpectral(potType, amp, 44).evals.slice(0, numStates);
+    }
+
+    function updateSpectral() {
+      const potType = document.getElementById('sp-pot').value;
+      const amp = parseFloat(document.getElementById('sp-amp').value);
+      const N = parseInt(document.getElementById('sp-n').value, 10);
+      const stateIdx = parseInt(document.getElementById('sp-state').value, 10);
+      const kMode = document.getElementById('sp-kmode').value;
+
+      document.getElementById('sp-amp-lbl').textContent = potType === 'periodic_ho' ? 'Frequency (ω)' : (potType === 'free' ? 'Unused' : 'Amplitude (V₀)');
+      document.getElementById('sp-amp-val').textContent = amp.toFixed(1);
+      document.getElementById('sp-n-val').textContent = N;
+      document.getElementById('sp-state-val').textContent = stateIdx;
+
+      const numCompare = 4;
+      const refE = getSpectralReferenceEnergies(potType, amp, Math.max(numCompare, stateIdx + 1));
+      const sp = solvePeriodicSpectral(potType, amp, N);
+      const fdm = solvePeriodicFDM(potType, amp, N);
+
+      // Reconstruct real-space eigenfunction psi(x_j) = (1/sqrt(L)) * sum_a u_a * exp(i * 2pi * a * j / N)
+      const uVec = sp.evecs[stateIdx];
+      const psiReArr = new Float64Array(N);
+      const psiImArr = new Float64Array(N);
+      const invSqrtL = 1.0 / Math.sqrt(sp.L);
+      for (let j = 0; j < N; j++) {
+        let re = 0.0, im = 0.0;
+        for (let a = 0; a < N; a++) {
+          const ang = (2.0 * Math.PI * a * j) / N;
+          re += uVec[a] * Math.cos(ang);
+          im += uVec[a] * Math.sin(ang);
+        }
+        psiReArr[j] = invSqrtL * re;
+        psiImArr[j] = invSqrtL * im;
+      }
+
+      const densX = Array.from({ length: N }, (_, j) => psiReArr[j] * psiReArr[j] + psiImArr[j] * psiImArr[j]);
+      const normCheck = densX.reduce((s, v) => s + v * sp.dx, 0);
+
+      // Shift k-grid and Fourier magnitudes for monotonic plotting
+      const half = Math.floor(N / 2);
+      const shiftedK = [];
+      const shiftedCoeffs = [];
+      const shiftedMomDens = [];
+      for (let i = 0; i < N; i++) {
+        const idx = (i + half) % N;
+        shiftedK.push(sp.kGrid[idx]);
+        const magC = Math.abs(uVec[idx]) * invSqrtL;
+        shiftedCoeffs.push(Math.max(magC, 1e-16));
+        shiftedMomDens.push((sp.L / (2.0 * Math.PI)) * uVec[idx] * uVec[idx]);
+      }
+
+      const spMaxErr = Math.max(...refE.slice(0, numCompare).map((eRef, i) => Math.abs(sp.evals[i] - eRef)));
+      const fdmMaxErr = Math.max(...refE.slice(0, numCompare).map((eRef, i) => Math.abs(fdm.evals[i] - eRef)));
+
+      document.getElementById('sp-metrics').innerHTML = `
+        <div class="metric-card"><div class="metric-label">State E_${stateIdx} (Spectral)</div><div class="metric-value">${sp.evals[stateIdx].toFixed(6)}</div></div>
+        <div class="metric-card"><div class="metric-label">Spectral Max |Err|</div><div class="metric-value ok">${spMaxErr.toExponential(2)}</div></div>
+        <div class="metric-card"><div class="metric-label">FDM 2nd Max |Err|</div><div class="metric-value">${fdmMaxErr.toExponential(2)}</div></div>
+        <div class="metric-card"><div class="metric-label">Norm ∫|ψ|²dx</div><div class="metric-value ok">${normCheck.toFixed(6)}</div></div>
+      `;
+
+      // Plot 1: Real-space density & periodic potential
+      const vMin = Math.min(...sp.vGrid), vMax = Math.max(...sp.vGrid);
+      const vSpan = Math.max(vMax - vMin, 1.0);
+      const densPeak = Math.max(...densX, 1e-9);
+      const vScaled = sp.vGrid.map(v => v);
+      const densOnE = densX.map(d => sp.evals[stateIdx] + 0.45 * vSpan * (d / densPeak));
+
+      Plotly.react('sp-real-plot', [
+        { x: sp.xGrid, y: vScaled, mode: 'lines', name: 'V(x)', line: { color: '#0f172a', width: 2.2 } },
+        { x: [sp.xMin, sp.xMin + sp.L], y: [sp.evals[stateIdx], sp.evals[stateIdx]], mode: 'lines', name: `E_${stateIdx} = ${sp.evals[stateIdx].toFixed(4)}`, line: { color: '#2563eb', dash: 'dash', width: 1.3 } },
+        { x: sp.xGrid, y: densOnE, mode: 'lines+markers', name: `Scaled |ψ_${stateIdx}(x)|²`, line: { color: '#2563eb', width: 2.0 }, marker: { size: 4 } }
+      ], {
+        title: `Real-Space Periodic State n=${stateIdx} (N=${N})`,
+        xaxis: { title: 'Position x [rad]' },
+        yaxis: { title: 'Energy / Scaled |ψ(x)|²' },
+        template: 'plotly_white',
+        margin: { t: 45, r: 15, b: 45, l: 55 },
+        legend: { orientation: 'h', y: -0.22 }
+      }, { responsive: true });
+
+      // Plot 2: Fourier Coefficients or Momentum-Space Density
+      if (kMode === 'coeffs') {
+        Plotly.react('sp-fourier-plot', [{
+          x: shiftedK,
+          y: shiftedCoeffs,
+          mode: 'lines+markers',
+          name: '|cₖ|',
+          line: { color: '#dc2626', width: 2.0 },
+          marker: { size: 5 }
+        }], {
+          title: `Fourier Series Spectrum |cₖ| (State n=${stateIdx})`,
+          xaxis: { title: 'Wavenumber k' },
+          yaxis: { title: '|cₖ| (log scale)', type: 'log', range: [-16, 0.5] },
+          template: 'plotly_white',
+          margin: { t: 45, r: 15, b: 45, l: 55 }
+        }, { responsive: true });
+      } else {
+        Plotly.react('sp-fourier-plot', [{
+          x: shiftedK,
+          y: shiftedMomDens,
+          type: 'bar',
+          name: '|ψ̃(p)|²',
+          marker: { color: '#dc2626' }
+        }], {
+          title: `Momentum-Space Density |ψ̃(p)|² (State n=${stateIdx})`,
+          xaxis: { title: 'Momentum p = ℏk' },
+          yaxis: { title: '|ψ̃(p)|²' },
+          template: 'plotly_white',
+          margin: { t: 45, r: 15, b: 45, l: 55 }
+        }, { responsive: true });
+      }
+
+      // Plot 3: Convergence study (FDM vs Fourier Spectral across N = 8..32)
+      const nSweep = [8, 12, 16, 20, 24, 32];
+      const spErrs = [];
+      const fdmErrs = [];
+      nSweep.forEach(nPt => {
+        const sRun = solvePeriodicSpectral(potType, amp, nPt);
+        const fRun = solvePeriodicFDM(potType, amp, nPt);
+        const sE = Math.max(...refE.slice(0, numCompare).map((eRef, i) => Math.abs(sRun.evals[i] - eRef)), 1e-16);
+        const fE = Math.max(...refE.slice(0, numCompare).map((eRef, i) => Math.abs(fRun.evals[i] - eRef)), 1e-16);
+        spErrs.push(sE);
+        fdmErrs.push(fE);
+      });
+
+      Plotly.react('sp-conv-plot', [
+        { x: nSweep, y: fdmErrs, mode: 'lines+markers', name: '2nd-Order Periodic FDM (Algebraic O(N⁻²))', line: { color: '#dc2626', width: 2.2 }, marker: { size: 7 } },
+        { x: nSweep, y: spErrs, mode: 'lines+markers', name: 'Fourier Spectral Method (Exponential Convergence)', line: { color: '#16a34a', width: 2.4 }, marker: { size: 7 } }
+      ], {
+        title: 'Eigenvalue Convergence Benchmark: 2nd-Order FDM vs. Fourier Spectral Method (Lowest 4 States)',
+        xaxis: { title: 'Number of Grid Points N' },
+        yaxis: { title: 'Max |E_num − E_ref| (log scale)', type: 'log' },
+        template: 'plotly_white',
+        margin: { t: 45, r: 20, b: 45, l: 65 },
+        legend: { orientation: 'h', y: -0.22 }
+      }, { responsive: true });
+
+      // Comparison Table
+      const tbody = document.querySelector('#sp-table tbody');
+      tbody.innerHTML = '';
+      for (let i = 0; i < numCompare; i++) {
+        const tr = document.createElement('tr');
+        const eSp = sp.evals[i], eFdm = fdm.evals[i], eRf = refE[i];
+        tr.innerHTML = `<td>${i}</td><td>${eSp.toFixed(8)}</td><td>${eFdm.toFixed(8)}</td><td>${eRf.toFixed(8)}</td><td>${Math.abs(eSp - eRf).toExponential(2)}</td><td>${Math.abs(eFdm - eRf).toExponential(2)}</td>`;
+        tbody.appendChild(tr);
+      }
     }
 
     // Initialize on load
