@@ -39,3 +39,16 @@ All notable changes to the **Schrödinger Equation Solver** project are document
 
 ## [0.1.0–0.12.0] — Milestones 1–12: Core 1D TISE Architecture
 - Potential library, uniform spatial grids, 2nd/4th-order finite differences, sparse Hamiltonians, Hermiticity validation, dense/sparse eigensolvers, wavefunction reconstruction, observables, analytical verification, solver optimization, and advanced 1D potentials.
+## [1.1.0] — Milestone 26: Spectral Methods & Fourier-Based Quantum Solver
+### Added
+- **Spectral Methods Package (`schrodinger.spectral`):**
+  - `FourierGrid`, `FourierFrequencyGrid`, and `SpectralGridManager` implementing strict half-open periodic grids $[x_{\min}, x_{\max})$ with `SpatialGrid` interoperability and `float32`/`float64` support.
+  - `FourierTransformEngine` with complex-preserving FFT/IFFT, domain-shift Fourier series coefficients $c_k$, continuous-normalized momentum-space conversion $\tilde{\psi}(p)$, spectral filtering, and roundtrip Parseval verification.
+  - `SpectralDifferentiationEngine` computing 1st, 2nd, and higher-order derivatives via $(ik)^n$ with even-$N$ Nyquist handling.
+  - `PeriodicCompatibilityValidator`, `FourierKineticOperator` (dimensionless & SI units), and matrix-free `SpectralHamiltonian` ($O(N \log N)$ application plus Fourier-Galerkin matrix construction).
+  - `SpectralEigenvalueSolver` supporting matrix-free kinetic-preconditioned `lobpcg`, matrix-free `eigsh`, and Fourier-Galerkin projection with eigenpair residual, normalization, and orthogonality checks.
+  - `FourierTimeEvolutionSolver` implementing 2nd-order Strang Split-Operator propagation for static and midpoint-evaluated time-dependent periodic potentials with Nyquist aliasing diagnostics.
+  - `SpectralConvergenceAnalyzer` comparing existing 2nd-order FDM against Fourier Spectral (Galerkin) and Fourier Pseudospectral methods, plus `SpectralBenchmarkSuite` (Benchmarks A–E with exact analytical and Mathieu references).
+  - `SpectralVisualizer` integrated directly with `schrodinger.visualization.config.PlotManager` and `SpectralMethodEngine` facade.
+- **Public API Integration:** Optional backward-compatible `solver_method="spectral"` and `"periodic_cosine"` / `"periodic_harmonic"` models in `QuantumSimulation` and `SpectralMethodEngine` export in `schrodinger` / `schrodinger_solver`.
+- **Documentation & Tests:** Added `docs/spectral_methods.md` and `tests/test_spectral.py`.
