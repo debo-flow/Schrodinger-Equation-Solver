@@ -1,5 +1,5 @@
 """
-Unified Stable Public API for the Schrödinger Equation Solver (v1.0.0).
+Unified Stable Public API for the Schrödinger Equation Solver (v1.1.0).
 
 Exposes:
   - QuantumConfiguration
@@ -12,22 +12,23 @@ Exposes:
   - QuantumResearchWorkflow
 """
 
-from dataclasses import dataclass, field, asdict
+from dataclasses import dataclass, field
 import json
 import math
 from pathlib import Path
-from typing import Any, Dict, List, Literal, Optional, Sequence, Tuple, Union
+from typing import Any, Dict, List, Literal, Optional, Tuple, Union
 import numpy as np
 
 from ._version import __version__
 from .exceptions import (
+    BoundaryConditionError,
     InvalidPhysicalParameterError,
     InvalidPotentialError,
     InvalidGridError,
     ExportError
 )
 from .logging_config import get_logger
-from .numerical.grid import SpatialGrid, BoundaryCondition, Precision
+from .numerical.grid import SpatialGrid, BoundaryCondition
 from .potentials import (
     Potential,
     FreeParticle,
@@ -64,8 +65,16 @@ from .multidim import (
     MultiDimensionalObservableEngine,
     MultiDimensionalVerificationAdapter
 )
+from .spectral import (
+    FourierGrid,
+    PeriodicCompatibilityValidator,
+    SpectralHamiltonian,
+    SpectralEigenvalueSolver,
+    SpectralSolverConfig,
+    PeriodicCosinePotential,
+    PeriodicHarmonicPotential
+)
 from .reliability import (
-    VerificationStatus,
     ScientificVerificationEngine,
     ScientificReport
 )
@@ -93,6 +102,7 @@ class QuantumConfiguration:
     grid_points: Optional[Union[int, Tuple[int, ...]]] = None
     boundary_condition: Literal["dirichlet", "neumann", "periodic"] = "dirichlet"
     accuracy_order: int = 2
+    solver_method: Literal["auto", "fdm", "spectral"] = "auto"
     potential_params: Dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
@@ -105,9 +115,21 @@ class QuantumConfiguration:
         if not math.isfinite(self.omega) or self.omega <= 0.0:
             raise InvalidPhysicalParameterError(f"omega must be finite and > 0. Received: {self.omega}")
         if self.unit_system not in ("dimensionless", "si"):
-            raise InvalidPhysicalParameterError(f"unit_system must be 'dimensionless' or 'si'.")
+            raise InvalidPhysicalParameterError("unit_system must be 'dimensionless' or 'si'.")
         if self.accuracy_order not in (2, 4):
             raise InvalidPhysicalParameterError(f"accuracy_order must be 2 or 4. Received: {self.accuracy_order}")
+        if self.solver_method not in ("auto", "fdm", "spectral"):
+            raise InvalidPhysicalParameterError(
+                f"solver_method must be 'auto', 'fdm', or 'spectral'. Received: '{self.solver_method}'."
+            )
+        if self.solver_method == "spectral":
+            if self.dimension != 1:
+                raise InvalidGridError("Spectral Fourier solver currently supports dimension=1 periodic systems only.")
+            if self.boundary_condition != "periodic":
+                raise BoundaryConditionError(
+                    "solver_method='spectral' requires boundary_condition='periodic'. "
+                    "Do not silently apply Fourier spectral methods to Dirichlet or Neumann problems."
+                )
 
     def to_dict(self) -> Dict[str, Any]:
         pot_repr = self.potential if isinstance(self.potential, str) else self.potential.__class__.__name__
@@ -123,6 +145,7 @@ class QuantumConfiguration:
             "grid_points": self.grid_points,
             "boundary_condition": self.boundary_condition,
             "accuracy_order": self.accuracy_order,
+            "solver_method": self.solver_method,
             "potential_params": dict(self.potential_params)
         }
 
@@ -193,6 +216,19 @@ class QuantumSystem:
                     amplitude=float(p.get("amplitude", 2.0)), period=float(p.get("period", 2.0)),
                     unit_system=cfg.unit_system
                 )
+            if key == "periodic_cosine":
+                return "periodic_cosine", PeriodicCosinePotential(
+                    amplitude=float(p.get("amplitude", 2.0)),
+                    period=float(p.get("period", 2.0 * math.pi)),
+                    unit_system=cfg.unit_system
+                )
+            if key == "periodic_harmonic":
+                return "periodic_harmonic", PeriodicHarmonicPotential(
+                    length=float(p.get("length", 2.0 * math.pi)),
+                    mass=cfg.mass,
+                    omega=cfg.omega,
+                    unit_system=cfg.unit_system
+                )
             if key == "barrier":
                 return "barrier", BarrierPotential(
                     height=float(p.get("height", 5.0)), width=float(p.get("width", 1.0)),
@@ -248,7 +284,6 @@ class QuantumSystem:
                 )
             raise InvalidPotentialError(f"Unknown 2D potential '{cfg.potential}'.")
 
-        # 3D potentials
         if key in ("harmonic_oscillator", "harmonic_oscillator_3d"):
             return "harmonic_oscillator_3d", IsotropicHarmonicOscillator3D(
                 mass=cfg.mass, omega=cfg.omega, unit_system=cfg.unit_system
@@ -277,16 +312,25 @@ class QuantumSystem:
         raise InvalidPotentialError(f"Unknown 3D potential '{cfg.potential}'.")
 
     @staticmethod
-    def _resolve_grid(cfg: QuantumConfiguration, pot_name: str) -> Union[SpatialGrid, Grid2D, Grid3D]:
+    def _resolve_grid(cfg: QuantumConfiguration, pot_name: str) -> Union[SpatialGrid, FourierGrid, Grid2D, Grid3D]:
         bc_map = {
             "dirichlet": BoundaryCondition.DIRICHLET,
             "neumann": BoundaryCondition.NEUMANN,
             "periodic": BoundaryCondition.PERIODIC
         }
         bc = bc_map[cfg.boundary_condition]
-        is_box = "well" in pot_name and "finite" not in pot_name and "double" not in pot_name or "box" in pot_name
+        is_box = ("well" in pot_name and "finite" not in pot_name and "double" not in pot_name) or ("box" in pot_name)
 
         if cfg.dimension == 1:
+            if cfg.solver_method == "spectral":
+                dom = cfg.domain[0] if cfg.domain is not None else (
+                    (-math.pi, math.pi) if pot_name == "periodic_harmonic" else (0.0, 2.0 * math.pi)
+                )
+                pts = int(cfg.grid_points) if isinstance(cfg.grid_points, int) else (
+                    int(cfg.grid_points[0]) if cfg.grid_points is not None else 64
+                )
+                return FourierGrid(dom[0], dom[1], points=pts)
+
             dom = cfg.domain[0] if cfg.domain is not None else ((0.0, 1.0) if is_box else (-8.0, 8.0))
             pts = int(cfg.grid_points) if isinstance(cfg.grid_points, int) else (
                 int(cfg.grid_points[0]) if cfg.grid_points is not None else 250
@@ -316,10 +360,7 @@ class QuantumSystem:
 
 
 class QuantumResult:
-    """
-    Standardized result object returned by `QuantumSimulation.solve(...)` and
-    `QuantumSolver.solve(...)` with real plotting, verification, analysis, and export methods.
-    """
+    """Standardized result object returned by `QuantumSimulation.solve(...)`."""
 
     def __init__(
         self,
@@ -345,15 +386,15 @@ class QuantumResult:
         self,
         profile: Literal["strict", "standard", "approximate"] = "standard"
     ) -> ScientificReport:
-        """Runs Milestone 21 independent verification and returns a `ScientificReport`."""
         cfg = self.system.configuration
         if self.dimension == 1:
             verifier = ScientificVerificationEngine(profile=profile)
             params = dict(cfg.potential_params)
             params.update({"mass": cfg.mass, "hbar": cfg.hbar, "omega": cfg.omega})
+            grid_1d = self.system.grid.to_spatial_grid() if isinstance(self.system.grid, FourierGrid) else self.system.grid
             self._verification_report = verifier.verify_bound_states(
                 model_name=self.system.potential_name,
-                grid=self.system.grid,  # type: ignore[arg-type]
+                grid=grid_1d,  # type: ignore[arg-type]
                 potential=self.system.potential,  # type: ignore[arg-type]
                 energies=self.energies,
                 wavefunctions=self.wavefunctions,
@@ -371,7 +412,6 @@ class QuantumResult:
         return self._verification_report
 
     def analyze(self, state_index: int = 0) -> Dict[str, Any]:
-        """Runs `QuantumAnalysis` observables on the selected eigenstate."""
         return QuantumAnalysis.analyze_state(self, state_index=state_index)
 
     def plot_wavefunctions(
@@ -380,10 +420,10 @@ class QuantumResult:
         backend: Literal["matplotlib", "plotly"] = "matplotlib",
         state_index: int = 0
     ) -> Tuple[Any, Dict[str, Any]]:
-        """Plots 1D, 2D, or 3D wavefunctions using Milestone 20/23 visualizers (lazy-loaded)."""
         try:
             from .visualization import VisualizationEngine, PlotConfiguration
             from .multidim.visualization import MultiDimensionalVisualizer
+            from .spectral.visualization import SpectralVisualizer
         except ImportError as exc:
             raise ExportError(
                 "Optional visualization packages (`matplotlib`/`plotly`) are required for plotting. "
@@ -391,6 +431,9 @@ class QuantumResult:
             ) from exc
 
         viz = VisualizationEngine(PlotConfiguration(backend=backend))
+        if isinstance(self.system.grid, FourierGrid):
+            sv = SpectralVisualizer(viz.plot_manager)
+            return sv.plot_real_and_momentum_wavefunction(self.wavefunctions[state_index], backend=backend)
         if self.dimension == 1:
             return viz.wavefunctions.plot_wavefunction(self.wavefunctions, component=component, backend=backend)
         if self.dimension == 2:
@@ -404,15 +447,19 @@ class QuantumResult:
         self,
         backend: Literal["matplotlib", "plotly"] = "matplotlib"
     ) -> Tuple[Any, Dict[str, Any]]:
-        """Plots the discrete energy spectrum (with potential overlay in 1D)."""
         try:
             from .visualization import VisualizationEngine, PlotConfiguration
+            from .spectral.visualization import SpectralVisualizer
         except ImportError as exc:
-            raise ExportError(
-                "Optional visualization packages (`matplotlib`/`plotly`) are required for plotting."
-            ) from exc
+            raise ExportError("Optional visualization packages (`matplotlib`/`plotly`) are required for plotting.") from exc
 
         viz = VisualizationEngine(PlotConfiguration(backend=backend))
+        if isinstance(self.system.grid, FourierGrid):
+            sv = SpectralVisualizer(viz.plot_manager)
+            v_vals = PeriodicCompatibilityValidator.evaluate_potential(
+                self.system.potential, self.system.grid.x  # type: ignore[arg-type]
+            )
+            return sv.plot_eigenstates(self.raw_result, v_vals, backend=backend)
         if self.dimension == 1:
             return viz.eigenstates.plot_eigenstates_on_potential(
                 self.system.grid,  # type: ignore[arg-type]
@@ -421,7 +468,6 @@ class QuantumResult:
                 backend=backend
             )
 
-        # 2D/3D bar/level spectrum plot
         cfg = viz.config
         indices = list(range(len(self.energies)))
         if backend == "matplotlib":
@@ -449,13 +495,10 @@ class QuantumResult:
             "configuration": self.system.configuration.to_dict(),
             "solver_info": self.solver_info,
             "energies": [float(e) for e in self.energies],
-            "verification": (
-                self._verification_report.to_dict() if self._verification_report is not None else None
-            )
+            "verification": self._verification_report.to_dict() if self._verification_report is not None else None
         }
 
     def export(self, filepath: Union[str, Path]) -> Path:
-        """Exports simulation results to `.json`, `.csv`, `.npz`, `.md`, or `.html`."""
         path = Path(filepath)
         path.parent.mkdir(parents=True, exist_ok=True)
         ext = path.suffix.lower().lstrip(".")
@@ -492,7 +535,7 @@ class QuantumResult:
 
 
 class QuantumSolver:
-    """Unified stationary solver dispatching transparently to 1D, 2D, and 3D engines."""
+    """Unified stationary solver dispatching to FDM (1D/2D/3D) or Spectral (1D periodic) engines."""
 
     @staticmethod
     def solve(system: QuantumSystem, number_of_states: int = 5) -> QuantumResult:
@@ -500,9 +543,23 @@ class QuantumSolver:
             raise InvalidPhysicalParameterError(f"number_of_states must be an integer >= 1. Received: {number_of_states}")
         cfg = system.configuration
         _logger.info(
-            "Solving %dD system '%s' for %d eigenstate(s).",
-            system.dimension, system.potential_name, number_of_states
+            "Solving %dD system '%s' for %d eigenstate(s) (method=%s).",
+            system.dimension, system.potential_name, number_of_states, cfg.solver_method
         )
+
+        if system.dimension == 1 and cfg.solver_method == "spectral":
+            f_grid = system.grid if isinstance(system.grid, FourierGrid) else FourierGrid.from_spatial_grid(system.grid)  # type: ignore[arg-type]
+            ham = SpectralHamiltonian(
+                f_grid, system.potential, mass=cfg.mass, unit_system=cfg.unit_system, hbar=cfg.hbar  # type: ignore[arg-type]
+            )
+            sp_res = SpectralEigenvalueSolver(SpectralSolverConfig(num_eigenvalues=number_of_states)).solve(ham)
+            return QuantumResult(
+                system=system,
+                energies=sp_res.energies,
+                wavefunctions=sp_res.wavefunctions,
+                raw_result=sp_res,
+                solver_info={"engine": "SpectralEigenvalueSolver", "method": sp_res.method_used}
+            )
 
         if system.dimension == 1:
             opt = OptimizationEngine(
@@ -567,6 +624,18 @@ class QuantumAnalysis:
         cfg = result.system.configuration
         wf = result.wavefunctions[state_index]
 
+        if isinstance(result.system.grid, FourierGrid):
+            return {
+                "dimension": 1,
+                "state_index": state_index,
+                "energy": float(wf.energy),
+                "norm": float(wf.norm),
+                "expectation_x": float(wf.expectation_x),
+                "expectation_p": float(wf.expectation_p),
+                "delta_p": float(wf.delta_p),
+                "residual": float(wf.residual)
+            }
+
         if result.dimension == 1:
             obs_eng = ObservableEngine(
                 result.system.grid,  # type: ignore[arg-type]
@@ -611,16 +680,7 @@ class QuantumAnalysis:
 
 
 class QuantumSimulation:
-    """
-    Primary v1.0.0 user-facing entry point for 1D, 2D, and 3D simulations.
-
-    Example:
-        from schrodinger_solver import QuantumSimulation
-        sim = QuantumSimulation(dimension=1, potential="harmonic_oscillator", mass=1.0, omega=1.0)
-        result = sim.solve(number_of_states=5)
-        result.verify()
-        result.export("results.json")
-    """
+    """Primary user-facing entry point for 1D, 2D, and 3D simulations (FDM and Spectral)."""
 
     def __init__(
         self,
@@ -634,6 +694,7 @@ class QuantumSimulation:
         grid_points: Optional[Union[int, Tuple[int, ...]]] = None,
         boundary_condition: Literal["dirichlet", "neumann", "periodic"] = "dirichlet",
         accuracy_order: int = 2,
+        solver_method: Literal["auto", "fdm", "spectral"] = "auto",
         **potential_params: Any
     ):
         self.configuration = QuantumConfiguration(
@@ -647,6 +708,7 @@ class QuantumSimulation:
             grid_points=grid_points,
             boundary_condition=boundary_condition,
             accuracy_order=accuracy_order,
+            solver_method=solver_method,
             potential_params=potential_params
         )
         self.system = QuantumSystem(self.configuration)
@@ -656,7 +718,7 @@ class QuantumSimulation:
 
 
 class QuantumResearchWorkflow:
-    """Public v1.0.0 facade wrapping Milestone 24's 13-stage ResearchWorkflow."""
+    """Public facade wrapping Milestone 24's 13-stage ResearchWorkflow."""
 
     def __init__(self, name: str):
         self._builder = WorkflowBuilder(name)
