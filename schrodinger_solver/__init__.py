@@ -1,5 +1,5 @@
 """
-Public convenience alias package for the Schrödinger Equation Solver (v1.1.0).
+Public convenience alias package for the Schrödinger Equation Solver (v1.2.0).
 Re-exports the unified public API from `schrodinger` without duplicating code.
 """
 
@@ -30,7 +30,8 @@ from schrodinger import (
     QuantumAnalysis,
     QuantumExperiment,
     QuantumResearchWorkflow,
-    SpectralMethodEngine
+    SpectralMethodEngine,
+    FEMEngine
 )
 
 __all__ = [
@@ -60,5 +61,6 @@ __all__ = [
     "QuantumAnalysis",
     "QuantumExperiment",
     "QuantumResearchWorkflow",
-    "SpectralMethodEngine"
+    "SpectralMethodEngine",
+    "FEMEngine"
 ]
