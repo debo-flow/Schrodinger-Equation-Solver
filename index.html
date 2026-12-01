@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Schrödinger Equation Solver v1.2.0 — Interactive Quantum Laboratory</title>
+  <title>Schrödinger Equation Solver v1.3.0 — Interactive Quantum Laboratory</title>
   <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
   <style>
     /* =====================================================================
@@ -222,18 +222,18 @@
     .tabs {
       display: flex;
       flex-wrap: wrap;
-      gap: 0.45rem;
+      gap: 0.42rem;
       margin-bottom: 0.95rem;
     }
     .tab-btn {
-      padding: 0.56rem 0.92rem;
+      padding: 0.54rem 0.88rem;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text-secondary);
       border-radius: var(--radius);
       cursor: pointer;
       font-family: var(--font-body);
-      font-size: 0.86rem;
+      font-size: 0.85rem;
       font-weight: 600;
       transition: all 0.15s;
     }
@@ -456,7 +456,7 @@
     <div class="header-inner">
       <div class="brand">
         <h1>Schrödinger Equation Solver</h1>
-        <p>Interactive Computational Quantum Mechanics · FDM, Spectral &amp; FEM Laboratory (ℏ = 1, k<sub>B</sub> = 1)</p>
+        <p>Interactive Computational Quantum Mechanics · FDM, Spectral, FEM &amp; AMR Laboratory (ℏ = 1, k<sub>B</sub> = 1)</p>
       </div>
       <div class="header-links">
         <label class="theme-picker" for="ui-theme-select" title="Switch Scientific UI Theme">
@@ -468,7 +468,7 @@
             <option value="modern-light">Modern Lab (Light)</option>
           </select>
         </label>
-        <span class="badge">v1.2.0</span>
+        <span class="badge">v1.3.0</span>
         <a class="gh-btn" href="https://github.com/debo-flow/Schrodinger-Equation-Solver" target="_blank" rel="noopener">GitHub Repo</a>
         <a class="gh-btn" href="https://github.com/debo-flow/Schrodinger-Equation-Solver/releases" target="_blank" rel="noopener">Releases</a>
       </div>
@@ -484,6 +484,7 @@
       <button class="tab-btn" onclick="switchTab('thermal', this)">5. Thermal Physics</button>
       <button class="tab-btn" onclick="switchTab('spectral', this)">6. Spectral / Fourier Lab</button>
       <button class="tab-btn" onclick="switchTab('fem', this)">7. Finite Element Lab (FEM)</button>
+      <button class="tab-btn" onclick="switchTab('amr', this)">8. Adaptive Mesh Lab (AMR)</button>
     </div>
 
     <!-- ============================================================ -->
@@ -765,7 +766,7 @@
     </section>
 
     <!-- ============================================================ -->
-    <!-- TAB 7: FINITE ELEMENT LAB (FEM) — NEW IN v1.2.0              -->
+    <!-- TAB 7: FINITE ELEMENT LAB (FEM) — v1.2.0                     -->
     <!-- ============================================================ -->
     <section id="tab-fem" class="panel">
       <div class="equation-bar">
@@ -816,7 +817,7 @@
               <option value="basis">Reference Shape Functions Nᵢ(ξ)</option>
             </select>
           </div>
-          <p class="note">Assembles exact 5-point Gauss–Legendre stiffness K, potential V, and SPD mass matrix S, then solves H c = E S c via Cholesky reduction (S = LLᵀ). Try switching P1 → P2 or Uniform → Non-Uniform on the Finite Square Well.</p>
+          <p class="note">Assembles exact 5-point Gauss–Legendre stiffness K, potential V, and SPD mass matrix S, then solves H c = E S c via Cholesky reduction (S = LLᵀ).</p>
         </div>
         <div>
           <div class="metrics" id="fem-metrics"></div>
@@ -834,10 +835,88 @@
         </div>
       </div>
     </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 8: ADAPTIVE MESH LAB (AMR) — NEW IN v1.3.0               -->
+    <!-- ============================================================ -->
+    <section id="tab-amr" class="panel">
+      <div class="equation-bar">
+        <span class="equation-formula">ηₑ = √( hₑ²‖−(ℏ²/2m)ψ″ + (V−E)ψ‖² + ½ hₑ |[ (ℏ²/2m)ψ′ ]|² ) , &nbsp;&nbsp; |ℓᵢ − ℓᵢ₊₁| ≤ 1</span>
+        <span class="equation-tag">Adaptive Mesh Refinement (AMR) · v1.3.0</span>
+      </div>
+      <div class="grid-layout">
+        <div class="controls">
+          <h3>Adaptive Mesh (AMR) Controls</h3>
+          <div class="field">
+            <div class="field-header"><span>Quantum System</span></div>
+            <select id="amr-pot" onchange="updateAMR()">
+              <option value="fsw">Finite Square Well (V₀ = 12, W = 2)</option>
+              <option value="barrier">Confined Tunneling Barrier (V₀ = 6)</option>
+              <option value="double_well">Smooth Double-Well: ½x⁴ − 2x²</option>
+              <option value="harmonic">Harmonic Oscillator on [−6, 6]</option>
+              <option value="isw">Infinite Square Well [0, 1]</option>
+            </select>
+          </div>
+          <div class="field">
+            <div class="field-header"><span>AMR Numerical Backend</span></div>
+            <select id="amr-backend" onchange="updateAMR()">
+              <option value="fem_p2">FEM P2 (Residual + Flux Jump)</option>
+              <option value="fem_p1">FEM P1 (Residual + Flux Jump)</option>
+              <option value="fdm_nu">Non-Uniform FDM (Curvature)</option>
+            </select>
+          </div>
+          <div class="field">
+            <div class="field-header"><span>Refinement Strategy</span></div>
+            <select id="amr-strategy" onchange="updateAMR()">
+              <option value="dorfler">Dörfler Bulk Marking (θ = 0.6)</option>
+              <option value="potential">Potential-Aware + Error Blend</option>
+              <option value="max_error">Max-Error Marking (≥ 50% max)</option>
+            </select>
+          </div>
+          <div class="field">
+            <div class="field-header"><span>Refinement Iterations</span><span class="field-val" id="amr-iters-val">4</span></div>
+            <input type="range" id="amr-iters" min="1" max="5" step="1" value="4" oninput="updateAMR()" />
+          </div>
+          <div class="field">
+            <div class="field-header"><span>Target Eigenstates (k)</span><span class="field-val" id="amr-k-val">3</span></div>
+            <input type="range" id="amr-k" min="1" max="3" step="1" value="3" oninput="updateAMR()" />
+          </div>
+          <div class="field">
+            <div class="field-header"><span>2:1 Level Balancing</span></div>
+            <select id="amr-balance" onchange="updateAMR()">
+              <option value="on">Enabled (|ℓᵢ − ℓᵢ₊₁| ≤ 1)</option>
+              <option value="off">Disabled (Unconstrained)</option>
+            </select>
+          </div>
+          <div class="field">
+            <div class="field-header"><span>Secondary Diagnostic Plot</span></div>
+            <select id="amr-side" onchange="updateAMR()">
+              <option value="indicators">Local Error Indicators ηₑ</option>
+              <option value="spacing">Spacing hₑ &amp; Refinement Levels</option>
+            </select>
+          </div>
+          <p class="note">Starts from a coarse uniform mesh (E₀ = 8) and automatically refines high-error regions across iterations. Compares adapted accuracy directly against a uniform mesh of identical cell count.</p>
+        </div>
+        <div>
+          <div class="metrics" id="amr-metrics"></div>
+          <div class="plot-split">
+            <div id="amr-solution-plot" class="plot-box"></div>
+            <div id="amr-side-plot" class="plot-box"></div>
+          </div>
+          <div id="amr-history-plot" class="plot-box mt-1"></div>
+          <div class="table-wrap">
+            <table id="amr-table">
+              <thead><tr><th>Iter</th><th>Cells</th><th>DOFs</th><th>h_min</th><th>Max Lvl</th><th>Global η</th><th>Max |ΔE|</th><th>True |E − E_ref|</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer>
-    <strong>Schrödinger Equation Solver v1.2.0</strong> · BSD-3-Clause License ·
+    <strong>Schrödinger Equation Solver v1.3.0</strong> · BSD-3-Clause License ·
     <a href="https://github.com/debo-flow/Schrodinger-Equation-Solver" target="_blank" rel="noopener">Source Code &amp; Python Package on GitHub</a>
   </footer>
 
@@ -925,7 +1004,7 @@
 
     function themedLayout(base) {
       const tc = getThemeColors();
-      return {
+      const layout = {
         ...base,
         paper_bgcolor: tc.paperBg,
         plot_bgcolor: tc.plotBg,
@@ -943,6 +1022,15 @@
           ...(base.yaxis || {})
         }
       };
+      if (base.yaxis2) {
+        layout.yaxis2 = {
+          gridcolor: tc.gridColor,
+          zerolinecolor: tc.zeroColor,
+          linecolor: tc.gridColor,
+          ...base.yaxis2
+        };
+      }
+      return layout;
     }
 
     function rerenderActiveTab() {
@@ -953,6 +1041,7 @@
       if (activeTab === 'thermal') updateThermal();
       if (activeTab === 'spectral') updateSpectral();
       if (activeTab === 'fem') updateFEM();
+      if (activeTab === 'amr') updateAMR();
     }
 
     function setTheme(themeName) {
@@ -1673,7 +1762,7 @@
     }
 
     // =========================================================================
-    // SHARED DENSE SYMMETRIC JACOBI EIGENSOLVER (USED BY TABS 6 & 7)
+    // SHARED DENSE SYMMETRIC JACOBI EIGENSOLVER (USED BY TABS 6, 7 & 8)
     // =========================================================================
     function jacobiEigen(mat) {
       const n = mat.length;
@@ -1726,7 +1815,7 @@
     }
 
     // =========================================================================
-    // 6. SPECTRAL / FOURIER LAB (v1.1.0: FOURIER-GALERKIN VS PERIODIC FDM)
+    // 6. SPECTRAL / FOURIER LAB (v1.1.0)
     // =========================================================================
     function evalPeriodicPotential(potType, amp, x) {
       if (potType === 'cosine') return amp * Math.cos(x);
@@ -1944,8 +2033,7 @@
     }
 
     // =========================================================================
-    // 7. FINITE ELEMENT METHOD (FEM) LAB — v1.2.0
-    //    5-point Gauss-Legendre, P1/P2 Lagrange, Cholesky Generalized Solver
+    // 7. FINITE ELEMENT METHOD (FEM) CORE + TAB 7 (v1.2.0)
     // =========================================================================
     const GL5_X = [
       -0.9061798459386640,
@@ -1976,10 +2064,11 @@
     }
 
     function femProblemSpec(potType) {
-      if (potType === 'isw') return { xMin: 0.0, xMax: 1.0, V: () => 0.0 };
-      if (potType === 'harmonic') return { xMin: -6.0, xMax: 6.0, V: (x) => 0.5 * x * x };
-      if (potType === 'fsw') return { xMin: -6.0, xMax: 6.0, V: (x) => (Math.abs(x) <= 1.0 ? -12.0 : 0.0) };
-      return { xMin: -4.5, xMax: 4.5, V: (x) => 0.5 * Math.pow(x, 4) - 2.0 * x * x };
+      if (potType === 'isw') return { xMin: 0.0, xMax: 1.0, V: () => 0.0, breaks: [] };
+      if (potType === 'harmonic') return { xMin: -6.0, xMax: 6.0, V: (x) => 0.5 * x * x, breaks: [] };
+      if (potType === 'fsw') return { xMin: -6.0, xMax: 6.0, V: (x) => (Math.abs(x) <= 1.0 ? -12.0 : 0.0), breaks: [-1.0, 1.0] };
+      if (potType === 'barrier') return { xMin: -4.0, xMax: 4.0, V: (x) => (Math.abs(x) <= 0.5 ? 6.0 : 0.0), breaks: [-0.5, 0.5] };
+      return { xMin: -4.5, xMax: 4.5, V: (x) => 0.5 * Math.pow(x, 4) - 2.0 * x * x, breaks: [] };
     }
 
     function buildFEMVertices(potType, numElements, meshType) {
@@ -1989,25 +2078,22 @@
         return Array.from({ length: E + 1 }, (_, i) => xMin + ((xMax - xMin) * i) / E);
       }
 
-      // Non-uniform meshes tailored to potential features
-      if (potType === 'fsw') {
-        // Exact discontinuity alignment at x = -1 and x = +1 with 50% of elements inside well
+      if (potType === 'fsw' || potType === 'barrier') {
+        const halfW = potType === 'fsw' ? 1.0 : 0.5;
         const nIn = Math.max(2, Math.round(E * 0.5));
         const nSide = Math.max(1, Math.floor((E - nIn) / 2));
         const nRight = E - nIn - nSide;
         const verts = [];
-        for (let i = 0; i < nSide; i++) verts.push(xMin + ((-1.0 - xMin) * i) / nSide);
-        for (let i = 0; i < nIn; i++) verts.push(-1.0 + (2.0 * i) / nIn);
-        for (let i = 0; i <= nRight; i++) verts.push(1.0 + ((xMax - 1.0) * i) / nRight);
+        for (let i = 0; i < nSide; i++) verts.push(xMin + ((-halfW - xMin) * i) / nSide);
+        for (let i = 0; i < nIn; i++) verts.push(-halfW + (2.0 * halfW * i) / nIn);
+        for (let i = 0; i <= nRight; i++) verts.push(halfW + ((xMax - halfW) * i) / nRight);
         return verts;
       }
 
       if (potType === 'isw') {
-        // Smooth Chebyshev-like clustering near the walls
         return Array.from({ length: E + 1 }, (_, i) => xMin + 0.5 * (xMax - xMin) * (1.0 - Math.cos((Math.PI * i) / E)));
       }
 
-      // Smooth sinh grading concentrating elements near the central well region (x = 0)
       const alpha = 1.65;
       const sMax = Math.sinh(alpha);
       const mid = 0.5 * (xMin + xMax);
@@ -2036,11 +2122,9 @@
     }
 
     function solveGeneralizedSym(H, S) {
-      // Reduces H c = E S c via Cholesky S = L L^T -> A y = E y with A = L^-1 H L^-T
       const n = H.length;
       const L = choleskyLower(S);
 
-      // Solve L * X = H column by column
       const X = Array.from({ length: n }, () => new Float64Array(n));
       for (let col = 0; col < n; col++) {
         for (let i = 0; i < n; i++) {
@@ -2050,7 +2134,6 @@
         }
       }
 
-      // Solve L * Z = X^T column by column -> A = Z^T = L^-1 H L^-T
       const A = Array.from({ length: n }, () => new Float64Array(n));
       const zCol = new Float64Array(n);
       for (let row = 0; row < n; row++) {
@@ -2061,7 +2144,6 @@
         }
         for (let i = 0; i < n; i++) A[row][i] = zCol[i];
       }
-      // Enforce exact numerical symmetry
       for (let i = 0; i < n; i++) {
         for (let j = i + 1; j < n; j++) {
           const avg = 0.5 * (A[i][j] + A[j][i]);
@@ -2070,8 +2152,6 @@
       }
 
       const { evals, evecs: yVecs } = jacobiEigen(A);
-
-      // Back-substitute L^T c = y so c^T S c = y^T y = 1
       const cVecs = yVecs.map(y => {
         const c = new Float64Array(n);
         for (let i = n - 1; i >= 0; i--) {
@@ -2089,9 +2169,7 @@
       return { evals, cVecs };
     }
 
-    function solveFEM1D(potType, numElements, order, meshType, bcType) {
-      const spec = femProblemSpec(potType);
-      const verts = buildFEMVertices(potType, numElements, meshType);
+    function solveFEM1DFromVerts(verts, Vfn, order, bcType, kStates = 4) {
       const E = verts.length - 1;
       const nLoc = order + 1;
       const nDofs = order * E + 1;
@@ -2109,24 +2187,20 @@
           const xi = GL5_X[q];
           const w = GL5_W[q];
           const xq = mid + jac * xi;
-          const vq = spec.V(xq);
+          const vq = Vfn(xq);
           const { N, dN } = femShape(order, xi);
 
           for (let i = 0; i < nLoc; i++) {
             const gi = base + i;
             for (let j = 0; j < nLoc; j++) {
               const gj = base + j;
-              const mInc = w * jac * N[i] * N[j];
-              const kInc = 0.5 * (w / jac) * dN[i] * dN[j];
-              const vInc = w * jac * vq * N[i] * N[j];
-              Sfull[gi][gj] += mInc;
-              Hfull[gi][gj] += kInc + vInc;
+              Sfull[gi][gj] += w * jac * N[i] * N[j];
+              Hfull[gi][gj] += 0.5 * (w / jac) * dN[i] * dN[j] + w * jac * vq * N[i] * N[j];
             }
           }
         }
       }
 
-      // Apply Dirichlet (essential DOF elimination) or Neumann (natural, all DOFs free)
       const start = bcType === 'dirichlet' ? 1 : 0;
       const end = bcType === 'dirichlet' ? nDofs - 1 : nDofs;
       const nFree = end - start;
@@ -2143,9 +2217,7 @@
       });
 
       const { evals, cVecs } = solveGeneralizedSym(Hfree, Sfree);
-
-      // Compute generalized residuals and expand to full mesh DOFs
-      const kMax = Math.min(4, nFree);
+      const kMax = Math.min(kStates, nFree);
       const fullCoeffs = [];
       const residuals = [];
       const norms = [];
@@ -2192,19 +2264,30 @@
       };
     }
 
+    function solveFEM1D(potType, numElements, order, meshType, bcType) {
+      const spec = femProblemSpec(potType);
+      const verts = buildFEMVertices(potType, numElements, meshType);
+      return solveFEM1DFromVerts(verts, spec.V, order, bcType, 4);
+    }
+
+    const femRefCache = {};
     function femReferenceEnergies(potType, bcType, numStates) {
+      const key = `${potType}_${bcType}_${numStates}`;
+      if (femRefCache[key]) return femRefCache[key];
+      let out;
       if (potType === 'isw') {
-        return Array.from({ length: numStates }, (_, n) => {
+        out = Array.from({ length: numStates }, (_, n) => {
           const q = bcType === 'dirichlet' ? (n + 1) : n;
           return 0.5 * q * q * Math.PI * Math.PI;
         });
+      } else if (potType === 'harmonic' && bcType === 'dirichlet') {
+        out = Array.from({ length: numStates }, (_, n) => n + 0.5);
+      } else {
+        const refMesh = (potType === 'fsw' || potType === 'barrier') ? 'nonuniform' : 'uniform';
+        out = solveFEM1D(potType, 26, 2, refMesh, bcType).evals.slice(0, numStates);
       }
-      if (potType === 'harmonic' && bcType === 'dirichlet') {
-        return Array.from({ length: numStates }, (_, n) => n + 0.5);
-      }
-      // High-resolution aligned P2 reference (E=26 -> 51 free DOFs, exact to < 1e-7)
-      const refMesh = potType === 'fsw' ? 'nonuniform' : 'uniform';
-      return solveFEM1D(potType, 26, 2, refMesh, bcType).evals.slice(0, numStates);
+      femRefCache[key] = out;
+      return out;
     }
 
     function reconstructFEMCurve(verts, order, cFull, subSamples) {
@@ -2253,7 +2336,6 @@
         <div class="metric-card"><div class="metric-label">Max Gen. Residual</div><div class="metric-value ok">${maxRes.toExponential(1)}</div></div>
       `;
 
-      // Plot 1: Continuous reconstructed FEM eigenstates + mesh vertex markers
       const gaps = res.evals.length > 1 ? res.evals.slice(1).map((e, i) => e - res.evals[i]) : [1.0];
       const minGap = Math.max(0.3, Math.min(...gaps.filter(g => g > 0.05), 1.5));
       const scale = 0.45 * minGap;
@@ -2272,16 +2354,13 @@
         mode: 'lines',
         name: 'V(x)',
         line: { color: tc.potentialLine, width: 2.3 }
-      }];
-
-      // Show mesh vertex positions along the baseline so non-uniform clustering is visible
-      traces.push({
+      }, {
         x: res.verts,
         y: res.verts.map(() => yBot + 0.04 * (yTop - yBot)),
         mode: 'markers',
         name: 'Mesh Vertices',
         marker: { symbol: 'line-ns-open', size: 8, color: tc.zeroColor, line: { width: 1.5, color: tc.zeroColor } }
-      });
+      }];
 
       for (let i = 0; i < k; i++) {
         const col = tc.palette[i % tc.palette.length];
@@ -2314,7 +2393,6 @@
         legend: { orientation: 'h', y: -0.22 }
       }), { responsive: true });
 
-      // Plot 2: Element size distribution OR Reference Basis Functions N_i(xi)
       if (sideMode === 'mesh_sizes') {
         const centers = res.lengths.map((h, i) => res.verts[i] + 0.5 * h);
         Plotly.react('fem-side-plot', [{
@@ -2352,7 +2430,6 @@
         }), { responsive: true });
       }
 
-      // Plot 3: Live P1 vs P2 Mesh Refinement Convergence Study
       const elSweep = [6, 10, 14, 18];
       const p1H = [], p1Err = [], p2H = [], p2Err = [];
       elSweep.forEach(eCnt => {
@@ -2375,7 +2452,6 @@
         legend: { orientation: 'h', y: -0.22 }
       }), { responsive: true });
 
-      // Eigenvalue & Generalized Residual Table
       const tbody = document.querySelector('#fem-table tbody');
       tbody.innerHTML = '';
       for (let i = 0; i < k; i++) {
@@ -2383,6 +2459,460 @@
         tr.innerHTML = `<td>${i}</td><td>${res.evals[i].toFixed(8)}</td><td>${refE[i].toFixed(8)}</td><td>${Math.abs(res.evals[i] - refE[i]).toExponential(2)}</td><td>${res.residuals[i].toExponential(2)}</td><td>${res.norms[i].toFixed(6)}</td>`;
         tbody.appendChild(tr);
       }
+    }
+
+    // =========================================================================
+    // 8. ADAPTIVE MESH REFINEMENT (AMR) LAB — v1.3.0
+    // =========================================================================
+    function solveNonUniformFDM1D(verts, Vfn, kStates) {
+      const N = verts.length;
+      const m = N - 2;
+      const k = Math.min(kStates, m);
+      const h = new Float64Array(N - 1);
+      for (let i = 0; i < N - 1; i++) h[i] = verts[i + 1] - verts[i];
+
+      const w = new Float64Array(m);
+      const diag = new Float64Array(m);
+      const off = new Float64Array(Math.max(0, m - 1));
+      for (let j = 0; j < m; j++) {
+        const hm = h[j], hp = h[j + 1];
+        w[j] = 0.5 * (hm + hp);
+        diag[j] = 0.5 * (1.0 / hp + 1.0 / hm) / w[j] + Vfn(verts[j + 1]);
+      }
+      for (let j = 0; j < m - 1; j++) {
+        off[j] = -0.5 / (h[j + 1] * Math.sqrt(w[j] * w[j + 1]));
+      }
+
+      const { evals, evecs } = solveTridiagLowestK(diag, off, k);
+      const fullStates = evecs.map(y => {
+        const psi = new Float64Array(N);
+        for (let j = 0; j < m; j++) psi[j + 1] = y[j] / Math.sqrt(w[j]);
+        return psi;
+      });
+      return {
+        verts,
+        lengths: Array.from(h),
+        hMin: Math.min(...h),
+        hMax: Math.max(...h),
+        E: N - 1,
+        nDofs: N,
+        evals,
+        fullStates
+      };
+    }
+
+    function computeFEMResidualAndJump(res, Vfn) {
+      const E = res.E;
+      const order = res.order;
+      const k = res.evals.length;
+      const accumSq = new Float64Array(E);
+      const dNLeft = order === 1 ? [-0.5, 0.5] : [-1.5, 2.0, -0.5];
+      const dNRight = order === 1 ? [-0.5, 0.5] : [0.5, -2.0, 1.5];
+
+      for (let s = 0; s < k; s++) {
+        const cFull = res.fullCoeffs[s];
+        const lam = res.evals[s];
+        const dpsiL = new Float64Array(E);
+        const dpsiR = new Float64Array(E);
+        const rSq = new Float64Array(E);
+
+        for (let e = 0; e < E; e++) {
+          const xa = res.verts[e], xb = res.verts[e + 1];
+          const h = xb - xa;
+          const jac = 0.5 * h;
+          const mid = 0.5 * (xa + xb);
+          const base = order * e;
+          const d2Val = order === 2 ? (cFull[base] - 2.0 * cFull[base + 1] + cFull[base + 2]) / (jac * jac) : 0.0;
+
+          let intResSq = 0.0;
+          for (let q = 0; q < 5; q++) {
+            const xi = GL5_X[q];
+            const w = GL5_W[q];
+            const { N } = femShape(order, xi);
+            let psiQ = 0.0;
+            for (let i = 0; i < N.length; i++) psiQ += cFull[base + i] * N[i];
+            const vQ = Vfn(mid + jac * xi);
+            const rQ = -0.5 * d2Val + (vQ - lam) * psiQ;
+            intResSq += w * jac * rQ * rQ;
+          }
+          rSq[e] = h * h * intResSq;
+
+          let gL = 0.0, gR = 0.0;
+          for (let i = 0; i < dNLeft.length; i++) {
+            gL += cFull[base + i] * dNLeft[i];
+            gR += cFull[base + i] * dNRight[i];
+          }
+          dpsiL[e] = gL / jac;
+          dpsiR[e] = gR / jac;
+        }
+
+        const nodeJumpSq = new Float64Array(E + 1);
+        for (let v = 1; v < E; v++) {
+          const jmp = 0.5 * (dpsiL[v] - dpsiR[v - 1]);
+          nodeJumpSq[v] = jmp * jmp;
+        }
+        for (let e = 0; e < E; e++) {
+          const h = res.verts[e + 1] - res.verts[e];
+          const jSq = 0.5 * h * (nodeJumpSq[e] + nodeJumpSq[e + 1]);
+          accumSq[e] += rSq[e] + jSq;
+        }
+      }
+
+      const eta = new Float64Array(E);
+      let sumSq = 0.0;
+      for (let e = 0; e < E; e++) {
+        eta[e] = Math.sqrt(accumSq[e] / k);
+        sumSq += eta[e] * eta[e];
+      }
+      return { eta: Array.from(eta), globalEst: Math.sqrt(sumSq) };
+    }
+
+    function computeFDMCurvature(res) {
+      const N = res.verts.length;
+      const E = N - 1;
+      const k = res.fullStates.length;
+      const h = res.lengths;
+      const accumSq = new Float64Array(E);
+
+      for (let s = 0; s < k; s++) {
+        const psi = res.fullStates[s];
+        const d2 = new Float64Array(N);
+        for (let i = 1; i < N - 1; i++) {
+          const hm = h[i - 1], hp = h[i];
+          d2[i] = (2.0 / (hm + hp)) * ((psi[i + 1] - psi[i]) / hp - (psi[i] - psi[i - 1]) / hm);
+        }
+        d2[0] = d2[1];
+        d2[N - 1] = d2[N - 2];
+        for (let e = 0; e < E; e++) {
+          const val = h[e] * h[e] * 0.5 * (Math.abs(d2[e]) + Math.abs(d2[e + 1]));
+          accumSq[e] += val * val;
+        }
+      }
+      const eta = new Float64Array(E);
+      let sumSq = 0.0;
+      for (let e = 0; e < E; e++) {
+        eta[e] = Math.sqrt(accumSq[e] / k);
+        sumSq += eta[e] * eta[e];
+      }
+      return { eta: Array.from(eta), globalEst: Math.sqrt(sumSq) };
+    }
+
+    function computePotentialVariation(verts, Vfn) {
+      const E = verts.length - 1;
+      const L = verts[E] - verts[0];
+      const jumps = new Float64Array(E);
+      let vMaxAbs = 1.0;
+      for (let e = 0; e < E; e++) {
+        const xa = verts[e], xb = verts[e + 1];
+        let vLo = Infinity, vHi = -Infinity;
+        for (let s = 0; s <= 4; s++) {
+          const v = Vfn(xa + ((xb - xa) * s) / 4);
+          if (v < vLo) vLo = v;
+          if (v > vHi) vHi = v;
+          if (Math.abs(v) > vMaxAbs) vMaxAbs = Math.abs(v);
+        }
+        jumps[e] = (vHi - vLo) * Math.sqrt((xb - xa) / L);
+      }
+      let mx = 0.0;
+      for (let e = 0; e < E; e++) {
+        jumps[e] /= vMaxAbs;
+        if (jumps[e] > mx) mx = jumps[e];
+      }
+      return Array.from(jumps, v => (mx > 1e-15 ? v / mx : 0.0));
+    }
+
+    function markAndRefine1D(verts, levels, eta, Vfn, strategy, balanceOn, maxCells) {
+      const E = verts.length - 1;
+      if (E >= maxCells) return { verts, levels, refinedCount: 0 };
+
+      let score = eta.slice();
+      if (strategy === 'potential') {
+        const mxEta = Math.max(...eta, 1e-15);
+        const potNorm = computePotentialVariation(verts, Vfn);
+        score = eta.map((v, i) => 0.65 * (v / mxEta) + 0.35 * potNorm[i]);
+      }
+
+      const orderDesc = Array.from({ length: E }, (_, i) => i).sort((a, b) => score[b] - score[a]);
+      const marked = new Set();
+      const maxLevel = 5;
+      const budget = Math.min(maxCells - E, Math.max(1, Math.ceil(0.38 * E)));
+
+      if (strategy === 'max_error') {
+        const mx = Math.max(...score, 0.0);
+        for (const idx of orderDesc) {
+          if (marked.size >= budget) break;
+          if (levels[idx] < maxLevel && score[idx] >= 0.5 * mx) marked.add(idx);
+        }
+      } else {
+        const totalSq = score.reduce((s, v) => s + v * v, 0.0);
+        const target = 0.6 * totalSq;
+        let run = 0.0;
+        for (const idx of orderDesc) {
+          if (marked.size >= budget) break;
+          if (levels[idx] >= maxLevel) continue;
+          marked.add(idx);
+          run += score[idx] * score[idx];
+          if (run >= target) break;
+        }
+      }
+
+      if (balanceOn) {
+        let changed = true;
+        while (changed) {
+          changed = false;
+          for (const i of Array.from(marked)) {
+            const nextLvl = levels[i] + 1;
+            for (const nb of [i - 1, i + 1]) {
+              if (nb >= 0 && nb < E && !marked.has(nb)) {
+                if (nextLvl - levels[nb] > 1 && (E + marked.size < maxCells)) {
+                  marked.add(nb);
+                  changed = true;
+                }
+              }
+            }
+          }
+        }
+      }
+
+      if (marked.size === 0) return { verts, levels, refinedCount: 0 };
+      const newVerts = [verts[0]];
+      const newLevels = [];
+      for (let i = 0; i < E; i++) {
+        if (marked.has(i)) {
+          newVerts.push(0.5 * (verts[i] + verts[i + 1]));
+          newVerts.push(verts[i + 1]);
+          newLevels.push(levels[i] + 1, levels[i] + 1);
+        } else {
+          newVerts.push(verts[i + 1]);
+          newLevels.push(levels[i]);
+        }
+      }
+      return { verts: newVerts, levels: newLevels, refinedCount: marked.size };
+    }
+
+    function updateAMR() {
+      const tc = getThemeColors();
+      const potType = document.getElementById('amr-pot').value;
+      const backend = document.getElementById('amr-backend').value;
+      const strategy = document.getElementById('amr-strategy').value;
+      const maxIters = parseInt(document.getElementById('amr-iters').value, 10);
+      const k = parseInt(document.getElementById('amr-k').value, 10);
+      const balanceOn = document.getElementById('amr-balance').value === 'on';
+      const sideMode = document.getElementById('amr-side').value;
+
+      document.getElementById('amr-iters-val').textContent = maxIters;
+      document.getElementById('amr-k-val').textContent = k;
+
+      const spec = femProblemSpec(potType);
+      const refE = femReferenceEnergies(potType, 'dirichlet', k);
+      const isFEM = backend !== 'fdm_nu';
+      const femOrder = backend === 'fem_p2' ? 2 : 1;
+      const initCells = isFEM ? 8 : 14;
+      const maxCells = backend === 'fem_p2' ? 28 : 48;
+
+      let verts = Array.from({ length: initCells + 1 }, (_, i) => spec.xMin + ((spec.xMax - spec.xMin) * i) / initCells);
+      // Snap nearest interior vertex to potential discontinuity breakpoints when using potential-aware strategy
+      if (strategy === 'potential' && spec.breaks.length > 0) {
+        spec.breaks.forEach(bp => {
+          let bestIdx = 1, bestDist = Infinity;
+          for (let i = 1; i < verts.length - 1; i++) {
+            const d = Math.abs(verts[i] - bp);
+            if (d < bestDist) { bestDist = d; bestIdx = i; }
+          }
+          verts[bestIdx] = bp;
+        });
+      }
+      const initVerts = verts.slice();
+      let levels = new Array(verts.length - 1).fill(0);
+
+      const history = [];
+      let prevEvals = null;
+      let finalRes = null;
+      let finalErrObj = null;
+
+      for (let it = 1; it <= maxIters; it++) {
+        const res = isFEM
+          ? solveFEM1DFromVerts(verts, spec.V, femOrder, 'dirichlet', k)
+          : solveNonUniformFDM1D(verts, spec.V, k);
+        const errObj = isFEM
+          ? computeFEMResidualAndJump(res, spec.V)
+          : computeFDMCurvature(res);
+
+        const trueErr = Math.max(...res.evals.slice(0, k).map((ev, i) => Math.abs(ev - refE[i])));
+        const dE = prevEvals
+          ? Math.max(...res.evals.slice(0, k).map((ev, i) => Math.abs(ev - prevEvals[i])))
+          : null;
+
+        // Matching-cell-count uniform baseline at this iteration
+        const uniVerts = Array.from({ length: res.E + 1 }, (_, i) => spec.xMin + ((spec.xMax - spec.xMin) * i) / res.E);
+        const uniRes = isFEM
+          ? solveFEM1DFromVerts(uniVerts, spec.V, femOrder, 'dirichlet', k)
+          : solveNonUniformFDM1D(uniVerts, spec.V, k);
+        const uniErr = Math.max(...uniRes.evals.slice(0, k).map((ev, i) => Math.abs(ev - refE[i])));
+
+        history.push({
+          it,
+          cells: res.E,
+          dofs: res.nDofs,
+          hMin: res.hMin,
+          maxLvl: Math.max(...levels),
+          globalEta: errObj.globalEst,
+          dE,
+          trueErr,
+          uniErr
+        });
+
+        finalRes = res;
+        finalErrObj = errObj;
+        prevEvals = res.evals.slice();
+
+        if (it < maxIters) {
+          const step = markAndRefine1D(verts, levels, errObj.eta, spec.V, strategy, balanceOn, maxCells);
+          verts = step.verts;
+          levels = step.levels;
+          if (step.refinedCount === 0) break;
+        }
+      }
+
+      const lastH = history[history.length - 1];
+      const gain = lastH.uniErr / Math.max(lastH.trueErr, 1e-15);
+
+      document.getElementById('amr-metrics').innerHTML = `
+        <div class="metric-card"><div class="metric-label">Cells / Max Level</div><div class="metric-value">${lastH.cells} / L${lastH.maxLvl}</div></div>
+        <div class="metric-card"><div class="metric-label">Adaptive Max |Err|</div><div class="metric-value ok">${lastH.trueErr.toExponential(2)}</div></div>
+        <div class="metric-card"><div class="metric-label">Uniform Max |Err|</div><div class="metric-value">${lastH.uniErr.toExponential(2)}</div></div>
+        <div class="metric-card"><div class="metric-label">AMR Accuracy Gain</div><div class="metric-value ok">${gain >= 1 ? gain.toFixed(1) + '× better' : gain.toFixed(2) + '×'}</div></div>
+      `;
+
+      // Plot 1: Reconstructed states + adapted mesh vertices
+      const gaps = finalRes.evals.length > 1 ? finalRes.evals.slice(1).map((e, i) => e - finalRes.evals[i]) : [1.0];
+      const minGap = Math.max(0.35, Math.min(...gaps.filter(g => g > 0.05), 1.5));
+      const scale = 0.45 * minGap;
+      const yTop = Math.max(...finalRes.evals) + 1.2 * minGap;
+
+      const xPot = Array.from({ length: 240 }, (_, i) => spec.xMin + ((spec.xMax - spec.xMin) * i) / 239);
+      const vPot = xPot.map(x => {
+        const v = spec.V(x);
+        return v > yTop * 1.4 ? null : v;
+      });
+      const yBot = Math.min(...vPot.filter(v => v !== null), ...finalRes.evals) - 0.35 * minGap;
+
+      const solTraces = [{
+        x: xPot,
+        y: vPot,
+        mode: 'lines',
+        name: 'V(x)',
+        line: { color: tc.potentialLine, width: 2.3 }
+      }, {
+        x: finalRes.verts,
+        y: finalRes.verts.map(() => yBot + 0.05 * (yTop - yBot)),
+        mode: 'markers',
+        name: `Adapted Nodes (${finalRes.verts.length})`,
+        marker: { symbol: 'line-ns-open', size: 9, color: tc.tertiary, line: { width: 1.7, color: tc.tertiary } }
+      }];
+
+      for (let i = 0; i < k; i++) {
+        const col = tc.palette[i % tc.palette.length];
+        let xs, ys;
+        if (isFEM) {
+          const curve = reconstructFEMCurve(finalRes.verts, femOrder, finalRes.fullCoeffs[i], 6);
+          xs = curve.xs;
+          ys = curve.ys;
+        } else {
+          xs = finalRes.verts;
+          ys = Array.from(finalRes.fullStates[i]);
+        }
+        const dens = ys.map(v => v * v);
+        const peak = Math.max(...dens, 1e-12);
+        const yPlot = dens.map(d => finalRes.evals[i] + scale * (d / peak));
+
+        solTraces.push({
+          x: [spec.xMin, spec.xMax],
+          y: [finalRes.evals[i], finalRes.evals[i]],
+          mode: 'lines',
+          showlegend: false,
+          line: { color: col, dash: 'dash', width: 1 }
+        });
+        solTraces.push({
+          x: xs,
+          y: yPlot,
+          mode: 'lines',
+          name: `n=${i} (E=${finalRes.evals[i].toFixed(4)})`,
+          line: { color: col, width: 2.0 }
+        });
+      }
+
+      Plotly.react('amr-solution-plot', solTraces, themedLayout({
+        title: `Adapted Solution & Node Clustering (${lastH.cells} cells, L_max=${lastH.maxLvl})`,
+        xaxis: { title: 'Position x [a.u.]', range: [spec.xMin, spec.xMax] },
+        yaxis: { title: 'Energy / Scaled |ψₙ(x)|²', range: [yBot, yTop] },
+        margin: { t: 45, r: 15, b: 45, l: 55 },
+        legend: { orientation: 'h', y: -0.22 }
+      }), { responsive: true });
+
+      // Plot 2: Local error indicators OR Spacing & Refinement Levels
+      const centers = finalRes.lengths.map((h, i) => finalRes.verts[i] + 0.5 * h);
+      if (sideMode === 'indicators') {
+        Plotly.react('amr-side-plot', [{
+          x: centers,
+          y: finalErrObj.eta.map(v => Math.max(v, 1e-16)),
+          width: finalRes.lengths.map(h => 0.85 * h),
+          type: 'bar',
+          marker: { color: tc.secondary },
+          name: 'Local Indicator ηₑ'
+        }], themedLayout({
+          title: `Local Error Indicators ηₑ (${isFEM ? 'FEM Residual + Jump' : 'FDM Curvature'})`,
+          xaxis: { title: 'Cell Center x [a.u.]', range: [spec.xMin, spec.xMax] },
+          yaxis: { title: 'Indicator ηₑ (log scale)', type: 'log' },
+          margin: { t: 45, r: 15, b: 45, l: 58 }
+        }), { responsive: true });
+      } else {
+        const initCenters = [];
+        const initH = [];
+        for (let i = 0; i < initVerts.length - 1; i++) {
+          initCenters.push(0.5 * (initVerts[i] + initVerts[i + 1]));
+          initH.push(initVerts[i + 1] - initVerts[i]);
+        }
+        Plotly.react('amr-side-plot', [
+          { x: initCenters, y: initH, mode: 'lines+markers', name: 'Initial Uniform hₑ', line: { color: tc.zeroColor, dash: 'dash', width: 1.8 }, marker: { size: 5 } },
+          { x: centers, y: finalRes.lengths, mode: 'lines+markers', name: 'Adapted hₑ', line: { color: tc.primary, width: 2.2 }, marker: { size: 5 } },
+          { x: centers, y: levels, mode: 'lines', line: { color: tc.tertiary, shape: 'hv', width: 2.0 }, name: 'Refinement Level ℓₑ', yaxis: 'y2' }
+        ], themedLayout({
+          title: 'Local Cell Spacing hₑ & Refinement Level Profile',
+          xaxis: { title: 'Position x [a.u.]', range: [spec.xMin, spec.xMax] },
+          yaxis: { title: 'Cell Size hₑ (log)', type: 'log' },
+          yaxis2: { title: 'Level ℓₑ', overlaying: 'y', side: 'right', dtick: 1, rangemode: 'tozero' },
+          margin: { t: 45, r: 45, b: 45, l: 55 },
+          legend: { orientation: 'h', y: -0.22 }
+        }), { responsive: true });
+      }
+
+      // Plot 3: Adaptive vs Uniform Convergence History
+      const histCells = history.map(h => h.cells);
+      const histAdapt = history.map(h => Math.max(h.trueErr, 1e-15));
+      const histUni = history.map(h => Math.max(h.uniErr, 1e-15));
+      const histEta = history.map(h => Math.max(h.globalEta, 1e-15));
+
+      Plotly.react('amr-history-plot', [
+        { x: histCells, y: histUni, mode: 'lines+markers', name: 'Uniform Mesh (Same Cell Count)', line: { color: tc.secondary, width: 2.2 }, marker: { size: 7 } },
+        { x: histCells, y: histAdapt, mode: 'lines+markers', name: 'Adaptive AMR True Error |E − E_ref|', line: { color: tc.tertiary, width: 2.5 }, marker: { size: 8 } },
+        { x: histCells, y: histEta, mode: 'lines+markers', name: 'Global Estimator η', line: { color: tc.primary, dash: 'dot', width: 1.8 }, marker: { size: 6 } }
+      ], themedLayout({
+        title: `AMR Convergence History: Adaptive vs. Uniform Mesh (Lowest ${k} States)`,
+        xaxis: { title: 'Number of Elements / Cells' },
+        yaxis: { title: 'Error / Estimator (log scale)', type: 'log' },
+        margin: { t: 45, r: 20, b: 45, l: 65 },
+        legend: { orientation: 'h', y: -0.22 }
+      }), { responsive: true });
+
+      // Telemetry table
+      const tbody = document.querySelector('#amr-table tbody');
+      tbody.innerHTML = '';
+      history.forEach(row => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${row.it}</td><td>${row.cells}</td><td>${row.dofs}</td><td>${row.hMin.toFixed(4)}</td><td>L${row.maxLvl}</td><td>${row.globalEta.toExponential(2)}</td><td>${row.dE !== null ? row.dE.toExponential(2) : '—'}</td><td>${row.trueErr.toExponential(2)}</td>`;
+        tbody.appendChild(tr);
+      });
     }
 
     // Initialize saved scientific theme on load
