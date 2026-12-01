@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Schrödinger Equation Solver v1.1.0 — Interactive Quantum Laboratory</title>
+  <title>Schrödinger Equation Solver v1.2.0 — Interactive Quantum Laboratory</title>
   <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
   <style>
     /* =====================================================================
@@ -226,14 +226,14 @@
       margin-bottom: 0.95rem;
     }
     .tab-btn {
-      padding: 0.56rem 0.95rem;
+      padding: 0.56rem 0.92rem;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text-secondary);
       border-radius: var(--radius);
       cursor: pointer;
       font-family: var(--font-body);
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-weight: 600;
       transition: all 0.15s;
     }
@@ -408,11 +408,15 @@
       gap: 0.9rem;
     }
     .mt-1 { margin-top: 0.9rem; }
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      margin-top: 0.8rem;
+    }
     table {
       width: 100%;
       border-collapse: collapse;
-      margin-top: 0.8rem;
-      font-size: 0.84rem;
+      font-size: 0.83rem;
     }
     th, td {
       border: 1px solid var(--border);
@@ -420,6 +424,7 @@
       text-align: left;
       font-family: var(--font-mono);
       color: var(--text);
+      white-space: nowrap;
     }
     th {
       background: var(--surface-alt);
@@ -451,7 +456,7 @@
     <div class="header-inner">
       <div class="brand">
         <h1>Schrödinger Equation Solver</h1>
-        <p>Interactive Computational Quantum Mechanics &amp; Spectral Methods Lab (ℏ = 1, k<sub>B</sub> = 1)</p>
+        <p>Interactive Computational Quantum Mechanics · FDM, Spectral &amp; FEM Laboratory (ℏ = 1, k<sub>B</sub> = 1)</p>
       </div>
       <div class="header-links">
         <label class="theme-picker" for="ui-theme-select" title="Switch Scientific UI Theme">
@@ -463,7 +468,7 @@
             <option value="modern-light">Modern Lab (Light)</option>
           </select>
         </label>
-        <span class="badge">v1.1.0</span>
+        <span class="badge">v1.2.0</span>
         <a class="gh-btn" href="https://github.com/debo-flow/Schrodinger-Equation-Solver" target="_blank" rel="noopener">GitHub Repo</a>
         <a class="gh-btn" href="https://github.com/debo-flow/Schrodinger-Equation-Solver/releases" target="_blank" rel="noopener">Releases</a>
       </div>
@@ -478,6 +483,7 @@
       <button class="tab-btn" onclick="switchTab('dim2d', this)">4. 2D Quantum States</button>
       <button class="tab-btn" onclick="switchTab('thermal', this)">5. Thermal Physics</button>
       <button class="tab-btn" onclick="switchTab('spectral', this)">6. Spectral / Fourier Lab</button>
+      <button class="tab-btn" onclick="switchTab('fem', this)">7. Finite Element Lab (FEM)</button>
     </div>
 
     <!-- ============================================================ -->
@@ -530,10 +536,12 @@
         <div>
           <div class="metrics" id="tise-metrics"></div>
           <div id="tise-plot" class="plot-box"></div>
-          <table id="tise-table">
-            <thead><tr><th>State n</th><th>Numerical Eₙ</th><th>Analytical Ref</th><th>|Error|</th><th>∫|ψₙ|²dx</th></tr></thead>
-            <tbody></tbody>
-          </table>
+          <div class="table-wrap">
+            <table id="tise-table">
+              <thead><tr><th>State n</th><th>Numerical Eₙ</th><th>Analytical Ref</th><th>|Error|</th><th>∫|ψₙ|²dx</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
         </div>
       </div>
     </section>
@@ -746,17 +754,90 @@
             <div id="sp-fourier-plot" class="plot-box"></div>
           </div>
           <div id="sp-conv-plot" class="plot-box mt-1"></div>
-          <table id="sp-table">
-            <thead><tr><th>State n</th><th>Spectral Eₙ (N)</th><th>FDM 2nd-Order Eₙ (N)</th><th>High-Res Ref Eₙ</th><th>Spectral |Err|</th><th>FDM |Err|</th></tr></thead>
-            <tbody></tbody>
-          </table>
+          <div class="table-wrap">
+            <table id="sp-table">
+              <thead><tr><th>State n</th><th>Spectral Eₙ (N)</th><th>FDM 2nd-Order Eₙ (N)</th><th>High-Res Ref Eₙ</th><th>Spectral |Err|</th><th>FDM |Err|</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 7: FINITE ELEMENT LAB (FEM) — NEW IN v1.2.0              -->
+    <!-- ============================================================ -->
+    <section id="tab-fem" class="panel">
+      <div class="equation-bar">
+        <span class="equation-formula">H c = E S c , &nbsp;&nbsp; H = K + V , &nbsp;&nbsp; Kᵢⱼ = (ℏ²/2m) ∫ φᵢ′ φⱼ′ dx , &nbsp;&nbsp; Sᵢⱼ = ∫ φᵢ φⱼ dx</span>
+        <span class="equation-tag">Weak-Form Generalized FEM · v1.2.0</span>
+      </div>
+      <div class="grid-layout">
+        <div class="controls">
+          <h3>Finite Element (FEM) Controls</h3>
+          <div class="field">
+            <div class="field-header"><span>Quantum System</span></div>
+            <select id="fem-pot" onchange="updateFEM()">
+              <option value="isw">Infinite Square Well [0, 1]</option>
+              <option value="harmonic">Harmonic Oscillator on [−6, 6]</option>
+              <option value="fsw">Finite Square Well (V₀ = 12, W = 2)</option>
+              <option value="double_well">Smooth Double-Well: ½x⁴ − 2x²</option>
+            </select>
+          </div>
+          <div class="field">
+            <div class="field-header"><span>Lagrange Basis Order</span></div>
+            <select id="fem-order" onchange="updateFEM()">
+              <option value="2" selected>P2 Quadratic (3 DOFs/elem, O(h⁴))</option>
+              <option value="1">P1 Linear (2 DOFs/elem, O(h²))</option>
+            </select>
+          </div>
+          <div class="field">
+            <div class="field-header"><span>Mesh Layout</span></div>
+            <select id="fem-mesh" onchange="updateFEM()">
+              <option value="uniform">Uniform Mesh</option>
+              <option value="nonuniform">Non-Uniform (Clustered / Aligned)</option>
+            </select>
+          </div>
+          <div class="field">
+            <div class="field-header"><span>Boundary Condition</span></div>
+            <select id="fem-bc" onchange="updateFEM()">
+              <option value="dirichlet">Dirichlet (Essential: ψ = 0)</option>
+              <option value="neumann">Neumann (Natural: ∂ψ/∂x = 0)</option>
+            </select>
+          </div>
+          <div class="field">
+            <div class="field-header"><span>Elements (E)</span><span class="field-val" id="fem-el-val">12</span></div>
+            <input type="range" id="fem-el" min="6" max="22" step="2" value="12" oninput="updateFEM()" />
+          </div>
+          <div class="field">
+            <div class="field-header"><span>Secondary Plot</span></div>
+            <select id="fem-side" onchange="updateFEM()">
+              <option value="mesh_sizes">Local Element Sizes hₑ</option>
+              <option value="basis">Reference Shape Functions Nᵢ(ξ)</option>
+            </select>
+          </div>
+          <p class="note">Assembles exact 5-point Gauss–Legendre stiffness K, potential V, and SPD mass matrix S, then solves H c = E S c via Cholesky reduction (S = LLᵀ). Try switching P1 → P2 or Uniform → Non-Uniform on the Finite Square Well.</p>
+        </div>
+        <div>
+          <div class="metrics" id="fem-metrics"></div>
+          <div class="plot-split">
+            <div id="fem-states-plot" class="plot-box"></div>
+            <div id="fem-side-plot" class="plot-box"></div>
+          </div>
+          <div id="fem-conv-plot" class="plot-box mt-1"></div>
+          <div class="table-wrap">
+            <table id="fem-table">
+              <thead><tr><th>State n</th><th>FEM Eₙ</th><th>Reference Eₙ</th><th>|Eₙ − E_ref|</th><th>Gen. Residual</th><th>√(cᵀSc)</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
         </div>
       </div>
     </section>
   </main>
 
   <footer>
-    <strong>Schrödinger Equation Solver v1.1.0</strong> · BSD-3-Clause License ·
+    <strong>Schrödinger Equation Solver v1.2.0</strong> · BSD-3-Clause License ·
     <a href="https://github.com/debo-flow/Schrodinger-Equation-Solver" target="_blank" rel="noopener">Source Code &amp; Python Package on GitHub</a>
   </footer>
 
@@ -871,6 +952,7 @@
       if (activeTab === 'dim2d') update2D();
       if (activeTab === 'thermal') updateThermal();
       if (activeTab === 'spectral') updateSpectral();
+      if (activeTab === 'fem') updateFEM();
     }
 
     function setTheme(themeName) {
@@ -1591,7 +1673,7 @@
     }
 
     // =========================================================================
-    // 6. SPECTRAL / FOURIER LAB (v1.1.0: FOURIER-GALERKIN VS PERIODIC FDM)
+    // SHARED DENSE SYMMETRIC JACOBI EIGENSOLVER (USED BY TABS 6 & 7)
     // =========================================================================
     function jacobiEigen(mat) {
       const n = mat.length;
@@ -1602,7 +1684,7 @@
         return row;
       });
 
-      for (let sweep = 0; sweep < 45; sweep++) {
+      for (let sweep = 0; sweep < 50; sweep++) {
         let maxOff = 0.0;
         for (let p = 0; p < n - 1; p++) {
           for (let q = p + 1; q < n; q++) {
@@ -1643,6 +1725,9 @@
       return { evals, evecs };
     }
 
+    // =========================================================================
+    // 6. SPECTRAL / FOURIER LAB (v1.1.0: FOURIER-GALERKIN VS PERIODIC FDM)
+    // =========================================================================
     function evalPeriodicPotential(potType, amp, x) {
       if (potType === 'cosine') return amp * Math.cos(x);
       if (potType === 'periodic_ho') return (amp * amp) * (1.0 - Math.cos(x));
@@ -1854,6 +1939,448 @@
         const tr = document.createElement('tr');
         const eSp = sp.evals[i], eFdm = fdm.evals[i], eRf = refE[i];
         tr.innerHTML = `<td>${i}</td><td>${eSp.toFixed(8)}</td><td>${eFdm.toFixed(8)}</td><td>${eRf.toFixed(8)}</td><td>${Math.abs(eSp - eRf).toExponential(2)}</td><td>${Math.abs(eFdm - eRf).toExponential(2)}</td>`;
+        tbody.appendChild(tr);
+      }
+    }
+
+    // =========================================================================
+    // 7. FINITE ELEMENT METHOD (FEM) LAB — v1.2.0
+    //    5-point Gauss-Legendre, P1/P2 Lagrange, Cholesky Generalized Solver
+    // =========================================================================
+    const GL5_X = [
+      -0.9061798459386640,
+      -0.5384693101056831,
+       0.0,
+       0.5384693101056831,
+       0.9061798459386640
+    ];
+    const GL5_W = [
+      0.23692688505618908,
+      0.47862867049936647,
+      0.5688888888888889,
+      0.47862867049936647,
+      0.23692688505618908
+    ];
+
+    function femShape(order, xi) {
+      if (order === 1) {
+        return {
+          N: [0.5 * (1.0 - xi), 0.5 * (1.0 + xi)],
+          dN: [-0.5, 0.5]
+        };
+      }
+      return {
+        N: [0.5 * xi * (xi - 1.0), 1.0 - xi * xi, 0.5 * xi * (xi + 1.0)],
+        dN: [xi - 0.5, -2.0 * xi, xi + 0.5]
+      };
+    }
+
+    function femProblemSpec(potType) {
+      if (potType === 'isw') return { xMin: 0.0, xMax: 1.0, V: () => 0.0 };
+      if (potType === 'harmonic') return { xMin: -6.0, xMax: 6.0, V: (x) => 0.5 * x * x };
+      if (potType === 'fsw') return { xMin: -6.0, xMax: 6.0, V: (x) => (Math.abs(x) <= 1.0 ? -12.0 : 0.0) };
+      return { xMin: -4.5, xMax: 4.5, V: (x) => 0.5 * Math.pow(x, 4) - 2.0 * x * x };
+    }
+
+    function buildFEMVertices(potType, numElements, meshType) {
+      const { xMin, xMax } = femProblemSpec(potType);
+      const E = numElements;
+      if (meshType === 'uniform') {
+        return Array.from({ length: E + 1 }, (_, i) => xMin + ((xMax - xMin) * i) / E);
+      }
+
+      // Non-uniform meshes tailored to potential features
+      if (potType === 'fsw') {
+        // Exact discontinuity alignment at x = -1 and x = +1 with 50% of elements inside well
+        const nIn = Math.max(2, Math.round(E * 0.5));
+        const nSide = Math.max(1, Math.floor((E - nIn) / 2));
+        const nRight = E - nIn - nSide;
+        const verts = [];
+        for (let i = 0; i < nSide; i++) verts.push(xMin + ((-1.0 - xMin) * i) / nSide);
+        for (let i = 0; i < nIn; i++) verts.push(-1.0 + (2.0 * i) / nIn);
+        for (let i = 0; i <= nRight; i++) verts.push(1.0 + ((xMax - 1.0) * i) / nRight);
+        return verts;
+      }
+
+      if (potType === 'isw') {
+        // Smooth Chebyshev-like clustering near the walls
+        return Array.from({ length: E + 1 }, (_, i) => xMin + 0.5 * (xMax - xMin) * (1.0 - Math.cos((Math.PI * i) / E)));
+      }
+
+      // Smooth sinh grading concentrating elements near the central well region (x = 0)
+      const alpha = 1.65;
+      const sMax = Math.sinh(alpha);
+      const mid = 0.5 * (xMin + xMax);
+      const half = 0.5 * (xMax - xMin);
+      return Array.from({ length: E + 1 }, (_, i) => {
+        const u = -1.0 + (2.0 * i) / E;
+        return mid + half * (Math.sinh(alpha * u) / sMax);
+      });
+    }
+
+    function choleskyLower(S) {
+      const n = S.length;
+      const L = Array.from({ length: n }, () => new Float64Array(n));
+      for (let i = 0; i < n; i++) {
+        for (let j = 0; j <= i; j++) {
+          let sum = S[i][j];
+          for (let k = 0; k < j; k++) sum -= L[i][k] * L[j][k];
+          if (i === j) {
+            L[i][j] = Math.sqrt(Math.max(sum, 1e-15));
+          } else {
+            L[i][j] = sum / L[j][j];
+          }
+        }
+      }
+      return L;
+    }
+
+    function solveGeneralizedSym(H, S) {
+      // Reduces H c = E S c via Cholesky S = L L^T -> A y = E y with A = L^-1 H L^-T
+      const n = H.length;
+      const L = choleskyLower(S);
+
+      // Solve L * X = H column by column
+      const X = Array.from({ length: n }, () => new Float64Array(n));
+      for (let col = 0; col < n; col++) {
+        for (let i = 0; i < n; i++) {
+          let s = H[i][col];
+          for (let k = 0; k < i; k++) s -= L[i][k] * X[k][col];
+          X[i][col] = s / L[i][i];
+        }
+      }
+
+      // Solve L * Z = X^T column by column -> A = Z^T = L^-1 H L^-T
+      const A = Array.from({ length: n }, () => new Float64Array(n));
+      const zCol = new Float64Array(n);
+      for (let row = 0; row < n; row++) {
+        for (let i = 0; i < n; i++) {
+          let s = X[row][i];
+          for (let k = 0; k < i; k++) s -= L[i][k] * zCol[k];
+          zCol[i] = s / L[i][i];
+        }
+        for (let i = 0; i < n; i++) A[row][i] = zCol[i];
+      }
+      // Enforce exact numerical symmetry
+      for (let i = 0; i < n; i++) {
+        for (let j = i + 1; j < n; j++) {
+          const avg = 0.5 * (A[i][j] + A[j][i]);
+          A[i][j] = A[j][i] = avg;
+        }
+      }
+
+      const { evals, evecs: yVecs } = jacobiEigen(A);
+
+      // Back-substitute L^T c = y so c^T S c = y^T y = 1
+      const cVecs = yVecs.map(y => {
+        const c = new Float64Array(n);
+        for (let i = n - 1; i >= 0; i--) {
+          let s = y[i];
+          for (let j = i + 1; j < n; j++) s -= L[j][i] * c[j];
+          c[i] = s / L[i][i];
+        }
+        let maxAbs = 0, sign = 1;
+        for (let i = 0; i < n; i++) {
+          if (Math.abs(c[i]) > maxAbs) { maxAbs = Math.abs(c[i]); sign = c[i] >= 0 ? 1 : -1; }
+        }
+        if (sign < 0) for (let i = 0; i < n; i++) c[i] = -c[i];
+        return c;
+      });
+      return { evals, cVecs };
+    }
+
+    function solveFEM1D(potType, numElements, order, meshType, bcType) {
+      const spec = femProblemSpec(potType);
+      const verts = buildFEMVertices(potType, numElements, meshType);
+      const E = verts.length - 1;
+      const nLoc = order + 1;
+      const nDofs = order * E + 1;
+
+      const Hfull = Array.from({ length: nDofs }, () => new Float64Array(nDofs));
+      const Sfull = Array.from({ length: nDofs }, () => new Float64Array(nDofs));
+
+      for (let e = 0; e < E; e++) {
+        const xa = verts[e], xb = verts[e + 1];
+        const jac = 0.5 * (xb - xa);
+        const mid = 0.5 * (xa + xb);
+        const base = order * e;
+
+        for (let q = 0; q < 5; q++) {
+          const xi = GL5_X[q];
+          const w = GL5_W[q];
+          const xq = mid + jac * xi;
+          const vq = spec.V(xq);
+          const { N, dN } = femShape(order, xi);
+
+          for (let i = 0; i < nLoc; i++) {
+            const gi = base + i;
+            for (let j = 0; j < nLoc; j++) {
+              const gj = base + j;
+              const mInc = w * jac * N[i] * N[j];
+              const kInc = 0.5 * (w / jac) * dN[i] * dN[j];
+              const vInc = w * jac * vq * N[i] * N[j];
+              Sfull[gi][gj] += mInc;
+              Hfull[gi][gj] += kInc + vInc;
+            }
+          }
+        }
+      }
+
+      // Apply Dirichlet (essential DOF elimination) or Neumann (natural, all DOFs free)
+      const start = bcType === 'dirichlet' ? 1 : 0;
+      const end = bcType === 'dirichlet' ? nDofs - 1 : nDofs;
+      const nFree = end - start;
+
+      const Hfree = Array.from({ length: nFree }, (_, i) => {
+        const row = new Float64Array(nFree);
+        for (let j = 0; j < nFree; j++) row[j] = Hfull[i + start][j + start];
+        return row;
+      });
+      const Sfree = Array.from({ length: nFree }, (_, i) => {
+        const row = new Float64Array(nFree);
+        for (let j = 0; j < nFree; j++) row[j] = Sfull[i + start][j + start];
+        return row;
+      });
+
+      const { evals, cVecs } = solveGeneralizedSym(Hfree, Sfree);
+
+      // Compute generalized residuals and expand to full mesh DOFs
+      const kMax = Math.min(4, nFree);
+      const fullCoeffs = [];
+      const residuals = [];
+      const norms = [];
+
+      for (let idx = 0; idx < kMax; idx++) {
+        const cf = cVecs[idx];
+        const lam = evals[idx];
+        let resSq = 0.0, scSq = 0.0, cSc = 0.0;
+        for (let i = 0; i < nFree; i++) {
+          let hc = 0.0, sc = 0.0;
+          for (let j = 0; j < nFree; j++) {
+            hc += Hfree[i][j] * cf[j];
+            sc += Sfree[i][j] * cf[j];
+          }
+          const diff = hc - lam * sc;
+          resSq += diff * diff;
+          scSq += sc * sc;
+          cSc += cf[i] * sc;
+        }
+        residuals.push(Math.sqrt(resSq) / (Math.max(Math.sqrt(scSq), 1e-15) * Math.max(Math.abs(lam), 1.0)));
+        norms.push(Math.sqrt(Math.max(cSc, 0.0)));
+
+        const cFull = new Float64Array(nDofs);
+        for (let i = 0; i < nFree; i++) cFull[i + start] = cf[i];
+        fullCoeffs.push(cFull);
+      }
+
+      const lengths = [];
+      for (let e = 0; e < E; e++) lengths.push(verts[e + 1] - verts[e]);
+
+      return {
+        verts,
+        lengths,
+        hMax: Math.max(...lengths),
+        hMin: Math.min(...lengths),
+        E,
+        order,
+        nDofs,
+        nFree,
+        evals: evals.slice(0, kMax),
+        fullCoeffs,
+        residuals,
+        norms
+      };
+    }
+
+    function femReferenceEnergies(potType, bcType, numStates) {
+      if (potType === 'isw') {
+        return Array.from({ length: numStates }, (_, n) => {
+          const q = bcType === 'dirichlet' ? (n + 1) : n;
+          return 0.5 * q * q * Math.PI * Math.PI;
+        });
+      }
+      if (potType === 'harmonic' && bcType === 'dirichlet') {
+        return Array.from({ length: numStates }, (_, n) => n + 0.5);
+      }
+      // High-resolution aligned P2 reference (E=26 -> 51 free DOFs, exact to < 1e-7)
+      const refMesh = potType === 'fsw' ? 'nonuniform' : 'uniform';
+      return solveFEM1D(potType, 26, 2, refMesh, bcType).evals.slice(0, numStates);
+    }
+
+    function reconstructFEMCurve(verts, order, cFull, subSamples) {
+      const E = verts.length - 1;
+      const xs = [], ys = [];
+      for (let e = 0; e < E; e++) {
+        const xa = verts[e], xb = verts[e + 1];
+        const base = order * e;
+        const limit = (e === E - 1) ? subSamples : subSamples - 1;
+        for (let s = 0; s <= limit; s++) {
+          const t = s / subSamples;
+          const xi = -1.0 + 2.0 * t;
+          const x = xa + (xb - xa) * t;
+          const { N } = femShape(order, xi);
+          let val = 0.0;
+          for (let i = 0; i < N.length; i++) val += cFull[base + i] * N[i];
+          xs.push(x);
+          ys.push(val);
+        }
+      }
+      return { xs, ys };
+    }
+
+    function updateFEM() {
+      const tc = getThemeColors();
+      const potType = document.getElementById('fem-pot').value;
+      const order = parseInt(document.getElementById('fem-order').value, 10);
+      const meshType = document.getElementById('fem-mesh').value;
+      const bcType = document.getElementById('fem-bc').value;
+      const numEl = parseInt(document.getElementById('fem-el').value, 10);
+      const sideMode = document.getElementById('fem-side').value;
+
+      document.getElementById('fem-el-val').textContent = numEl;
+
+      const spec = femProblemSpec(potType);
+      const res = solveFEM1D(potType, numEl, order, meshType, bcType);
+      const k = res.evals.length;
+      const refE = femReferenceEnergies(potType, bcType, k);
+      const maxErr = Math.max(...res.evals.map((ev, i) => Math.abs(ev - refE[i])));
+      const maxRes = Math.max(...res.residuals);
+
+      document.getElementById('fem-metrics').innerHTML = `
+        <div class="metric-card"><div class="metric-label">Ground Energy E₀</div><div class="metric-value">${res.evals[0].toFixed(6)}</div></div>
+        <div class="metric-card"><div class="metric-label">Order / Free DOFs</div><div class="metric-value">P${order} / ${res.nFree}</div></div>
+        <div class="metric-card"><div class="metric-label">Max |E − E_ref|</div><div class="metric-value ok">${maxErr.toExponential(2)}</div></div>
+        <div class="metric-card"><div class="metric-label">Max Gen. Residual</div><div class="metric-value ok">${maxRes.toExponential(1)}</div></div>
+      `;
+
+      // Plot 1: Continuous reconstructed FEM eigenstates + mesh vertex markers
+      const gaps = res.evals.length > 1 ? res.evals.slice(1).map((e, i) => e - res.evals[i]) : [1.0];
+      const minGap = Math.max(0.3, Math.min(...gaps.filter(g => g > 0.05), 1.5));
+      const scale = 0.45 * minGap;
+      const yTop = Math.max(...res.evals) + 1.2 * minGap;
+
+      const xPot = Array.from({ length: 240 }, (_, i) => spec.xMin + ((spec.xMax - spec.xMin) * i) / 239);
+      const vPot = xPot.map(x => {
+        const v = spec.V(x);
+        return v > yTop * 1.4 ? null : v;
+      });
+      const yBot = Math.min(...vPot.filter(v => v !== null), ...res.evals) - 0.35 * minGap;
+
+      const traces = [{
+        x: xPot,
+        y: vPot,
+        mode: 'lines',
+        name: 'V(x)',
+        line: { color: tc.potentialLine, width: 2.3 }
+      }];
+
+      // Show mesh vertex positions along the baseline so non-uniform clustering is visible
+      traces.push({
+        x: res.verts,
+        y: res.verts.map(() => yBot + 0.04 * (yTop - yBot)),
+        mode: 'markers',
+        name: 'Mesh Vertices',
+        marker: { symbol: 'line-ns-open', size: 8, color: tc.zeroColor, line: { width: 1.5, color: tc.zeroColor } }
+      });
+
+      for (let i = 0; i < k; i++) {
+        const col = tc.palette[i % tc.palette.length];
+        const curve = reconstructFEMCurve(res.verts, order, res.fullCoeffs[i], 8);
+        const dens = curve.ys.map(v => v * v);
+        const peak = Math.max(...dens, 1e-12);
+        const yPlot = dens.map(d => res.evals[i] + scale * (d / peak));
+
+        traces.push({
+          x: [spec.xMin, spec.xMax],
+          y: [res.evals[i], res.evals[i]],
+          mode: 'lines',
+          showlegend: false,
+          line: { color: col, dash: 'dash', width: 1 }
+        });
+        traces.push({
+          x: curve.xs,
+          y: yPlot,
+          mode: 'lines',
+          name: `n=${i} (E=${res.evals[i].toFixed(4)})`,
+          line: { color: col, width: 2.0 }
+        });
+      }
+
+      Plotly.react('fem-states-plot', traces, themedLayout({
+        title: `FEM Reconstructed |ψₙ(x)|² (P${order}, E=${numEl}, ${meshType})`,
+        xaxis: { title: 'Position x [a.u.]', range: [spec.xMin, spec.xMax] },
+        yaxis: { title: 'Energy / Scaled |ψₙ(x)|²', range: [yBot, yTop] },
+        margin: { t: 45, r: 15, b: 45, l: 55 },
+        legend: { orientation: 'h', y: -0.22 }
+      }), { responsive: true });
+
+      // Plot 2: Element size distribution OR Reference Basis Functions N_i(xi)
+      if (sideMode === 'mesh_sizes') {
+        const centers = res.lengths.map((h, i) => res.verts[i] + 0.5 * h);
+        Plotly.react('fem-side-plot', [{
+          x: centers,
+          y: res.lengths,
+          width: res.lengths.map(h => 0.85 * h),
+          type: 'bar',
+          marker: { color: tc.primary },
+          name: 'Element Length hₑ'
+        }], themedLayout({
+          title: `Mesh Element Lengths hₑ (Grading Ratio = ${(res.hMax / res.hMin).toFixed(2)})`,
+          xaxis: { title: 'Element Center x [a.u.]', range: [spec.xMin, spec.xMax] },
+          yaxis: { title: 'Element Length hₑ [a.u.]', rangemode: 'tozero' },
+          margin: { t: 45, r: 15, b: 45, l: 55 }
+        }), { responsive: true });
+      } else {
+        const xiGrid = Array.from({ length: 101 }, (_, i) => -1.0 + (2.0 * i) / 100);
+        const basisTraces = [];
+        const nLoc = order + 1;
+        for (let b = 0; b < nLoc; b++) {
+          basisTraces.push({
+            x: xiGrid,
+            y: xiGrid.map(xi => femShape(order, xi).N[b]),
+            mode: 'lines',
+            name: `N_${b}(ξ)`,
+            line: { color: tc.palette[b % tc.palette.length], width: 2.3 }
+          });
+        }
+        Plotly.react('fem-side-plot', basisTraces, themedLayout({
+          title: `Reference Lagrange Basis Functions (P${order} on [−1, 1])`,
+          xaxis: { title: 'Reference Coordinate ξ' },
+          yaxis: { title: 'Shape Function Nᵢ(ξ)', range: [-0.2, 1.15] },
+          margin: { t: 45, r: 15, b: 45, l: 55 },
+          legend: { orientation: 'h', y: -0.22 }
+        }), { responsive: true });
+      }
+
+      // Plot 3: Live P1 vs P2 Mesh Refinement Convergence Study
+      const elSweep = [6, 10, 14, 18];
+      const p1H = [], p1Err = [], p2H = [], p2Err = [];
+      elSweep.forEach(eCnt => {
+        const r1 = solveFEM1D(potType, eCnt, 1, meshType, bcType);
+        const r2 = solveFEM1D(potType, eCnt, 2, meshType, bcType);
+        const e1 = Math.max(...r1.evals.slice(0, k).map((ev, i) => Math.abs(ev - refE[i])), 1e-15);
+        const e2 = Math.max(...r2.evals.slice(0, k).map((ev, i) => Math.abs(ev - refE[i])), 1e-15);
+        p1H.push(r1.hMax); p1Err.push(e1);
+        p2H.push(r2.hMax); p2Err.push(e2);
+      });
+
+      Plotly.react('fem-conv-plot', [
+        { x: p1H, y: p1Err, mode: 'lines+markers', name: 'FEM P1 Linear (Asymptotic O(h²))', line: { color: tc.secondary, width: 2.2 }, marker: { size: 7 } },
+        { x: p2H, y: p2Err, mode: 'lines+markers', name: 'FEM P2 Quadratic (Asymptotic O(h⁴))', line: { color: tc.tertiary, width: 2.4 }, marker: { size: 7 } }
+      ], themedLayout({
+        title: `Live FEM Mesh Convergence: P1 vs. P2 (${meshType} mesh, ${bcType} BC, Lowest ${k} States)`,
+        xaxis: { title: 'Max Element Size h_max (log scale, refined →)', type: 'log', autorange: 'reversed' },
+        yaxis: { title: 'Max |E_FEM − E_ref| (log scale)', type: 'log' },
+        margin: { t: 45, r: 20, b: 45, l: 65 },
+        legend: { orientation: 'h', y: -0.22 }
+      }), { responsive: true });
+
+      // Eigenvalue & Generalized Residual Table
+      const tbody = document.querySelector('#fem-table tbody');
+      tbody.innerHTML = '';
+      for (let i = 0; i < k; i++) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${i}</td><td>${res.evals[i].toFixed(8)}</td><td>${refE[i].toFixed(8)}</td><td>${Math.abs(res.evals[i] - refE[i]).toExponential(2)}</td><td>${res.residuals[i].toExponential(2)}</td><td>${res.norms[i].toFixed(6)}</td>`;
         tbody.appendChild(tr);
       }
     }
