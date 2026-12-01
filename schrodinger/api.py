@@ -1,5 +1,5 @@
 """
-Unified Stable Public API for the Schrödinger Equation Solver (v1.2.0).
+Unified Stable Public API for the Schrödinger Equation Solver (v1.3.0).
 
 Exposes:
   - QuantumConfiguration
@@ -83,6 +83,15 @@ from .fem import (
     FEMSolverConfig,
     FEM2DSolver
 )
+from .adaptive import (
+    AdaptiveGrid,
+    AdaptiveEigenvalueResult,
+    AdaptiveEigenvalueSolver,
+    AdaptiveSolverConfig,
+    GridManager,
+    MarkingConfig,
+    RefinementStrategy
+)
 from .reliability import (
     ScientificVerificationEngine,
     ScientificReport
@@ -100,7 +109,7 @@ _logger = get_logger("api")
 
 @dataclass
 class QuantumConfiguration:
-    """Unified, validated configuration for 1D, 2D, and 3D quantum simulations (FDM, Spectral, FEM)."""
+    """Unified, validated configuration for 1D, 2D, and 3D simulations (FDM, Spectral, FEM, AMR)."""
     dimension: Literal[1, 2, 3] = 1
     potential: Union[str, Potential, MultiDimensionalPotential] = "harmonic_oscillator"
     mass: float = 1.0
@@ -111,8 +120,11 @@ class QuantumConfiguration:
     grid_points: Optional[Union[int, Tuple[int, ...]]] = None
     boundary_condition: Literal["dirichlet", "neumann", "periodic"] = "dirichlet"
     accuracy_order: int = 2
-    solver_method: Literal["auto", "fdm", "spectral", "fem"] = "auto"
+    solver_method: Literal["auto", "fdm", "spectral", "fem", "adaptive_fem", "adaptive_fdm"] = "auto"
     fem_order: Literal[1, 2] = 2
+    adaptive_tolerance: float = 1e-5
+    adaptive_max_iterations: int = 10
+    adaptive_max_cells: int = 400
     potential_params: Dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
@@ -128,10 +140,8 @@ class QuantumConfiguration:
             raise InvalidPhysicalParameterError("unit_system must be 'dimensionless' or 'si'.")
         if self.accuracy_order not in (2, 4):
             raise InvalidPhysicalParameterError(f"accuracy_order must be 2 or 4. Received: {self.accuracy_order}")
-        if self.solver_method not in ("auto", "fdm", "spectral", "fem"):
-            raise InvalidPhysicalParameterError(
-                f"solver_method must be 'auto', 'fdm', 'spectral', or 'fem'. Received: '{self.solver_method}'."
-            )
+        if self.solver_method not in ("auto", "fdm", "spectral", "fem", "adaptive_fem", "adaptive_fdm"):
+            raise InvalidPhysicalParameterError(f"Unsupported solver_method: '{self.solver_method}'.")
         if self.fem_order not in (1, 2):
             raise InvalidPhysicalParameterError(f"fem_order must be 1 (P1) or 2 (P2). Received: {self.fem_order}")
         if self.solver_method == "spectral":
@@ -143,7 +153,9 @@ class QuantumConfiguration:
                     "Do not silently apply Fourier spectral methods to Dirichlet or Neumann problems."
                 )
         if self.solver_method == "fem" and self.dimension == 3:
-            raise InvalidGridError("3D FEM is not implemented in v1.2.0; use dimension=1 or dimension=2 (P1 foundation).")
+            raise InvalidGridError("3D FEM is not implemented; use dimension=1 or dimension=2 (P1 foundation).")
+        if self.solver_method in ("adaptive_fem", "adaptive_fdm") and self.dimension != 1:
+            raise InvalidGridError(f"solver_method='{self.solver_method}' currently supports dimension=1 only.")
 
     def to_dict(self) -> Dict[str, Any]:
         pot_repr = self.potential if isinstance(self.potential, str) else self.potential.__class__.__name__
@@ -240,9 +252,7 @@ class QuantumSystem:
             if key == "periodic_harmonic":
                 return "periodic_harmonic", PeriodicHarmonicPotential(
                     length=float(p.get("length", 2.0 * math.pi)),
-                    mass=cfg.mass,
-                    omega=cfg.omega,
-                    unit_system=cfg.unit_system
+                    mass=cfg.mass, omega=cfg.omega, unit_system=cfg.unit_system
                 )
             if key == "barrier":
                 return "barrier", BarrierPotential(
@@ -329,7 +339,7 @@ class QuantumSystem:
     @staticmethod
     def _resolve_grid(
         cfg: QuantumConfiguration, pot_name: str
-    ) -> Union[SpatialGrid, FourierGrid, FEMMesh1D, FEMMesh2D, Grid2D, Grid3D]:
+    ) -> Union[SpatialGrid, FourierGrid, FEMMesh1D, FEMMesh2D, AdaptiveGrid, Grid2D, Grid3D]:
         bc_map = {
             "dirichlet": BoundaryCondition.DIRICHLET,
             "neumann": BoundaryCondition.NEUMANN,
@@ -347,6 +357,13 @@ class QuantumSystem:
                     int(cfg.grid_points[0]) if cfg.grid_points is not None else 64
                 )
                 return FourierGrid(dom[0], dom[1], points=pts)
+
+            if cfg.solver_method in ("adaptive_fem", "adaptive_fdm"):
+                dom = cfg.domain[0] if cfg.domain is not None else ((0.0, 1.0) if is_box else (-8.0, 8.0))
+                n_cells = int(cfg.grid_points) if isinstance(cfg.grid_points, int) else (
+                    int(cfg.grid_points[0]) if cfg.grid_points is not None else 16
+                )
+                return GridManager.create_uniform(dom[0], dom[1], num_cells=n_cells, boundary_condition=bc)
 
             if cfg.solver_method == "fem":
                 dom = cfg.domain[0] if cfg.domain is not None else ((0.0, 1.0) if is_box else (-8.0, 8.0))
@@ -426,6 +443,12 @@ class QuantumResult:
                     "periodic": BoundaryCondition.PERIODIC
                 }
                 grid_1d = self.system.grid.to_spatial_grid(bc_map[cfg.boundary_condition])
+            elif isinstance(self.system.grid, AdaptiveGrid):
+                grid_1d = SpatialGrid(
+                    self.system.grid.x_min, self.system.grid.x_max,
+                    max(64, self.system.grid.num_nodes),
+                    boundary_condition=self.system.grid.boundary_condition
+                )
             else:
                 grid_1d = self.system.grid
             self._verification_report = verifier.verify_bound_states(
@@ -461,6 +484,7 @@ class QuantumResult:
             from .multidim.visualization import MultiDimensionalVisualizer
             from .spectral.visualization import SpectralVisualizer
             from .fem.visualization import FEMVisualizer
+            from .adaptive.visualization import AdaptiveVisualizationEngine
         except ImportError as exc:
             raise ExportError(
                 "Optional visualization packages (`matplotlib`/`plotly`) are required for plotting. "
@@ -468,6 +492,10 @@ class QuantumResult:
             ) from exc
 
         viz = VisualizationEngine(PlotConfiguration(backend=backend))
+        if isinstance(self.raw_result, AdaptiveEigenvalueResult):
+            return AdaptiveVisualizationEngine(viz.plot_manager).plot_adaptive_solution_overlay(
+                self.raw_result, self.system.potential, state_index=state_index, backend=backend  # type: ignore[arg-type]
+            )
         if isinstance(self.system.grid, FourierGrid):
             return SpectralVisualizer(viz.plot_manager).plot_real_and_momentum_wavefunction(
                 self.wavefunctions[state_index], backend=backend
@@ -497,10 +525,15 @@ class QuantumResult:
             from .visualization import VisualizationEngine, PlotConfiguration
             from .spectral.visualization import SpectralVisualizer
             from .fem.visualization import FEMVisualizer
+            from .adaptive.visualization import AdaptiveVisualizationEngine
         except ImportError as exc:
             raise ExportError("Optional visualization packages (`matplotlib`/`plotly`) are required for plotting.") from exc
 
         viz = VisualizationEngine(PlotConfiguration(backend=backend))
+        if isinstance(self.raw_result, AdaptiveEigenvalueResult):
+            return AdaptiveVisualizationEngine(viz.plot_manager).plot_convergence_history(
+                self.raw_result, backend=backend
+            )
         if isinstance(self.system.grid, FourierGrid):
             sv = SpectralVisualizer(viz.plot_manager)
             v_vals = PeriodicCompatibilityValidator.evaluate_potential(
@@ -590,7 +623,7 @@ class QuantumResult:
 
 
 class QuantumSolver:
-    """Unified stationary solver dispatching to FDM (1D/2D/3D), Spectral (1D), or FEM (1D/2D)."""
+    """Unified stationary solver dispatching to FDM (1D/2D/3D), Spectral (1D), FEM (1D/2D), or AMR (1D)."""
 
     @staticmethod
     def solve(system: QuantumSystem, number_of_states: int = 5) -> QuantumResult:
@@ -607,6 +640,39 @@ class QuantumSolver:
             "Solving %dD system '%s' for %d eigenstate(s) (method=%s).",
             system.dimension, system.potential_name, number_of_states, cfg.solver_method
         )
+
+        if cfg.solver_method in ("adaptive_fem", "adaptive_fdm"):
+            backend = "fem" if cfg.solver_method == "adaptive_fem" else "fdm"
+            a_cfg = AdaptiveSolverConfig(
+                backend=backend,  # type: ignore[arg-type]
+                fem_order=cfg.fem_order,
+                num_eigenvalues=number_of_states,
+                marking=MarkingConfig(strategy=RefinementStrategy.DORFLER_BULK, max_cells=cfg.adaptive_max_cells),
+                energy_abs_tolerance=cfg.adaptive_tolerance,
+                energy_rel_tolerance=cfg.adaptive_tolerance,
+                max_iterations=cfg.adaptive_max_iterations
+            )
+            amr_res = AdaptiveEigenvalueSolver(a_cfg).solve(
+                system.grid, system.potential, mass=cfg.mass, unit_system=cfg.unit_system, hbar=cfg.hbar  # type: ignore[arg-type]
+            )
+            system.grid = amr_res.final_grid
+            wfs = (
+                list(amr_res.raw_result.wavefunctions)
+                if hasattr(amr_res.raw_result, "wavefunctions") else []
+            )
+            return QuantumResult(
+                system=system,
+                energies=amr_res.energies,
+                wavefunctions=wfs,
+                raw_result=amr_res,
+                solver_info={
+                    "engine": "AdaptiveEigenvalueSolver",
+                    "backend": backend,
+                    "status": amr_res.status.value,
+                    "iterations": amr_res.total_iterations,
+                    "final_cells": amr_res.final_grid.num_cells
+                }
+            )
 
         if system.dimension == 1 and cfg.solver_method == "spectral":
             f_grid = system.grid if isinstance(system.grid, FourierGrid) else FourierGrid.from_spatial_grid(system.grid)  # type: ignore[arg-type]
@@ -717,6 +783,32 @@ class QuantumAnalysis:
         cfg = result.system.configuration
         wf = result.wavefunctions[state_index]
 
+        if isinstance(result.raw_result, AdaptiveEigenvalueResult):
+            amr = result.raw_result
+            if hasattr(wf, "expectation_x"):
+                return {
+                    "dimension": 1,
+                    "state_index": state_index,
+                    "energy": float(wf.energy),
+                    "norm": float(wf.norm),
+                    "expectation_x": float(wf.expectation_x()),
+                    "delta_x": float(wf.delta_x()),
+                    "amr_status": amr.status.value,
+                    "final_cells": amr.final_grid.num_cells
+                }
+            g = amr.final_grid
+            dens = np.abs(wf) ** 2
+            ex = float(np.real(g.integrate(g.x.astype(np.float64) * dens)))
+            return {
+                "dimension": 1,
+                "state_index": state_index,
+                "energy": float(result.energies[state_index]),
+                "norm": float(g.norm(wf)),
+                "expectation_x": ex,
+                "amr_status": amr.status.value,
+                "final_cells": g.num_cells
+            }
+
         if isinstance(result.system.grid, FourierGrid):
             return {
                 "dimension": 1,
@@ -796,7 +888,7 @@ class QuantumAnalysis:
 
 
 class QuantumSimulation:
-    """Primary user-facing entry point for 1D, 2D, and 3D simulations (FDM, Spectral, FEM)."""
+    """Primary user-facing entry point for 1D, 2D, and 3D simulations (FDM, Spectral, FEM, AMR)."""
 
     def __init__(
         self,
@@ -810,8 +902,11 @@ class QuantumSimulation:
         grid_points: Optional[Union[int, Tuple[int, ...]]] = None,
         boundary_condition: Literal["dirichlet", "neumann", "periodic"] = "dirichlet",
         accuracy_order: int = 2,
-        solver_method: Literal["auto", "fdm", "spectral", "fem"] = "auto",
+        solver_method: Literal["auto", "fdm", "spectral", "fem", "adaptive_fem", "adaptive_fdm"] = "auto",
         fem_order: Literal[1, 2] = 2,
+        adaptive_tolerance: float = 1e-5,
+        adaptive_max_iterations: int = 10,
+        adaptive_max_cells: int = 400,
         **potential_params: Any
     ):
         self.configuration = QuantumConfiguration(
@@ -827,6 +922,9 @@ class QuantumSimulation:
             accuracy_order=accuracy_order,
             solver_method=solver_method,
             fem_order=fem_order,
+            adaptive_tolerance=adaptive_tolerance,
+            adaptive_max_iterations=adaptive_max_iterations,
+            adaptive_max_cells=adaptive_max_cells,
             potential_params=potential_params
         )
         self.system = QuantumSystem(self.configuration)
