@@ -65,3 +65,17 @@ All notable changes to the **Schrödinger Equation Solver** project are document
   - **Visualization & Facade:** `FEMVisualizer` integrated with `PlotManager` (1D meshes, basis functions, eigenstates, convergence, 3-way comparison, 2D triangular meshes) and `FEMEngine`.
 - **Public API Integration:** Added `solver_method="fem"`, `fem_order=1|2` in `QuantumSimulation` and exported `FEMEngine` in `schrodinger` / `schrodinger_solver`.
 - **Documentation & Tests:** Added `docs/finite_element_method.md` and `tests/test_fem.py`.
+## [1.3.0] — Milestone 28: Adaptive Mesh Refinement & Non-Uniform Grid Engine
+### Added
+- **Adaptive Mesh Refinement Package (`schrodinger.adaptive`):**
+  - `NonUniformGrid`, `AdaptiveGrid`, `GridNode`, `GridCell`, `GridManager`, `GridQualityAnalyzer`, and `validate_spectral_grid_compatibility` supporting uniform, non-uniform, density-controlled, hybrid, and refinement-tracked 1D grids with explicit Fourier-spectral incompatibility enforcement.
+  - `NonUniformFDMOperators` and `NonUniformFDMSolver` implementing unequal-spacing 1st/2nd derivatives and exact dual-cell $M$-symmetrized sparse Hamiltonians.
+  - `LocalErrorEstimator` (curvature, probability-density variation, potential variation heuristics) and `FEMErrorEstimator` (element interior residual + inter-element flux-jump a posteriori indicators) supporting complex wavefunctions and multi-state RMS aggregation.
+  - `RefinementMarker` (Threshold, Max-Error, Dörfler bulk, Region-based, Potential-aware), `MeshRefinementManager` (with 2:1 balance enforcement), `MeshCoarseningManager` (with cooldown age and protected-node safeguards), and conforming 2D 1-to-4 red refinement (`refine_fem_mesh_2d_uniform`).
+  - `WavefunctionTransferEngine` supporting exact nested FEM basis interpolation, $L^2$ Galerkin projection for coarsening, and cubic/linear non-uniform grid transfer with norm and error audits.
+  - `AdaptiveEigenvalueSolver`, `AdaptiveConvergenceAnalyzer`, `AdaptiveSimulationController`, and `AdaptiveMeshRefinementEngine` with 7 explicit `ConvergenceStatus` codes and memory/element/iteration caps.
+  - Experimental `AdaptiveTimeEvolutionInterface` and `AdaptiveCrankNicolsonPrototype` for adaptive-mesh 1D wavepacket propagation.
+  - `AMRBenchmarkSuite` (Benchmarks 1–5 comparing Uniform FEM, Adaptive FEM, Uniform FDM, and Adaptive Non-Uniform FDM) and `AdaptiveVisualizationEngine` integrated with `PlotManager`.
+- **Public API Integration:** Added `solver_method="adaptive_fem"` and `"adaptive_fdm"` to `QuantumSimulation` and exported `AdaptiveMeshRefinementEngine` in `schrodinger` / `schrodinger_solver`.
+- **Documentation & Tests:** Added `docs/adaptive_mesh_refinement.md` and `tests/test_adaptive.py`.
+
