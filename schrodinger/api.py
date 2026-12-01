@@ -1,5 +1,5 @@
 """
-Unified Stable Public API for the Schrödinger Equation Solver (v1.3.0).
+Unified Stable Public API for the Schrödinger Equation Solver (v1.4.0).
 
 Exposes:
   - QuantumConfiguration
@@ -92,6 +92,15 @@ from .adaptive import (
     MarkingConfig,
     RefinementStrategy
 )
+from .boundaries import (
+    BoundaryConditionManager,
+    MixedBoundary,
+    FEMBoundarySystem,
+    FEMBoundaryIntegrator,
+    FDMBoundarySystem,
+    FDMBoundaryIntegrator,
+    SpectralBoundaryValidator
+)
 from .reliability import (
     ScientificVerificationEngine,
     ScientificReport
@@ -109,7 +118,7 @@ _logger = get_logger("api")
 
 @dataclass
 class QuantumConfiguration:
-    """Unified, validated configuration for 1D, 2D, and 3D simulations (FDM, Spectral, FEM, AMR)."""
+    """Unified, validated configuration for 1D, 2D, and 3D simulations (FDM, Spectral, FEM, AMR, Open BCs)."""
     dimension: Literal[1, 2, 3] = 1
     potential: Union[str, Potential, MultiDimensionalPotential] = "harmonic_oscillator"
     mass: float = 1.0
@@ -119,6 +128,8 @@ class QuantumConfiguration:
     domain: Optional[Tuple[Tuple[float, float], ...]] = None
     grid_points: Optional[Union[int, Tuple[int, ...]]] = None
     boundary_condition: Literal["dirichlet", "neumann", "periodic"] = "dirichlet"
+    boundary_spec: Optional[MixedBoundary] = None
+    absorber: Optional[Any] = None
     accuracy_order: int = 2
     solver_method: Literal["auto", "fdm", "spectral", "fem", "adaptive_fem", "adaptive_fdm"] = "auto"
     fem_order: Literal[1, 2] = 2
@@ -144,10 +155,24 @@ class QuantumConfiguration:
             raise InvalidPhysicalParameterError(f"Unsupported solver_method: '{self.solver_method}'.")
         if self.fem_order not in (1, 2):
             raise InvalidPhysicalParameterError(f"fem_order must be 1 (P1) or 2 (P2). Received: {self.fem_order}")
+        if self.boundary_spec is not None and not isinstance(self.boundary_spec, MixedBoundary):
+            raise BoundaryConditionError(
+                f"boundary_spec must be a MixedBoundary instance (use BoundaryConditionManager). "
+                f"Received: {type(self.boundary_spec)}."
+            )
+        if self.dimension != 1 and (self.boundary_spec is not None or self.absorber is not None):
+            raise BoundaryConditionError(
+                "Advanced MixedBoundary specs and CAP/PML absorbers currently support dimension=1 only."
+            )
         if self.solver_method == "spectral":
             if self.dimension != 1:
                 raise InvalidGridError("Spectral Fourier solver currently supports dimension=1 periodic systems only.")
-            if self.boundary_condition != "periodic":
+            if self.boundary_spec is not None:
+                if not self.boundary_spec.is_periodic:
+                    raise BoundaryConditionError(
+                        "solver_method='spectral' requires PeriodicBoundary on both endpoints."
+                    )
+            elif self.boundary_condition != "periodic":
                 raise BoundaryConditionError(
                     "solver_method='spectral' requires boundary_condition='periodic'. "
                     "Do not silently apply Fourier spectral methods to Dirichlet or Neumann problems."
@@ -170,6 +195,8 @@ class QuantumConfiguration:
             "domain": self.domain,
             "grid_points": self.grid_points,
             "boundary_condition": self.boundary_condition,
+            "boundary_spec": self.boundary_spec.to_metadata() if self.boundary_spec is not None else None,
+            "absorber": self.absorber.to_metadata() if hasattr(self.absorber, "to_metadata") else None,
             "accuracy_order": self.accuracy_order,
             "solver_method": self.solver_method,
             "fem_order": self.fem_order,
@@ -349,9 +376,17 @@ class QuantumSystem:
         is_box = ("well" in pot_name and "finite" not in pot_name and "double" not in pot_name) or ("box" in pot_name)
 
         if cfg.dimension == 1:
+            absorber_dom = (
+                (cfg.absorber.domain.total_x_min, cfg.absorber.domain.total_x_max)
+                if (cfg.absorber is not None and hasattr(cfg.absorber, "domain"))
+                else None
+            )
+
             if cfg.solver_method == "spectral":
                 dom = cfg.domain[0] if cfg.domain is not None else (
-                    (-math.pi, math.pi) if pot_name == "periodic_harmonic" else (0.0, 2.0 * math.pi)
+                    absorber_dom if absorber_dom is not None else (
+                        (-math.pi, math.pi) if pot_name == "periodic_harmonic" else (0.0, 2.0 * math.pi)
+                    )
                 )
                 pts = int(cfg.grid_points) if isinstance(cfg.grid_points, int) else (
                     int(cfg.grid_points[0]) if cfg.grid_points is not None else 64
@@ -359,20 +394,26 @@ class QuantumSystem:
                 return FourierGrid(dom[0], dom[1], points=pts)
 
             if cfg.solver_method in ("adaptive_fem", "adaptive_fdm"):
-                dom = cfg.domain[0] if cfg.domain is not None else ((0.0, 1.0) if is_box else (-8.0, 8.0))
+                dom = cfg.domain[0] if cfg.domain is not None else (
+                    absorber_dom if absorber_dom is not None else ((0.0, 1.0) if is_box else (-8.0, 8.0))
+                )
                 n_cells = int(cfg.grid_points) if isinstance(cfg.grid_points, int) else (
                     int(cfg.grid_points[0]) if cfg.grid_points is not None else 16
                 )
                 return GridManager.create_uniform(dom[0], dom[1], num_cells=n_cells, boundary_condition=bc)
 
             if cfg.solver_method == "fem":
-                dom = cfg.domain[0] if cfg.domain is not None else ((0.0, 1.0) if is_box else (-8.0, 8.0))
+                dom = cfg.domain[0] if cfg.domain is not None else (
+                    absorber_dom if absorber_dom is not None else ((0.0, 1.0) if is_box else (-8.0, 8.0))
+                )
                 n_el = int(cfg.grid_points) if isinstance(cfg.grid_points, int) else (
                     int(cfg.grid_points[0]) if cfg.grid_points is not None else 60
                 )
                 return FEMMeshManager.uniform_1d(dom[0], dom[1], num_elements=n_el, order=cfg.fem_order)
 
-            dom = cfg.domain[0] if cfg.domain is not None else ((0.0, 1.0) if is_box else (-8.0, 8.0))
+            dom = cfg.domain[0] if cfg.domain is not None else (
+                absorber_dom if absorber_dom is not None else ((0.0, 1.0) if is_box else (-8.0, 8.0))
+            )
             pts = int(cfg.grid_points) if isinstance(cfg.grid_points, int) else (
                 int(cfg.grid_points[0]) if cfg.grid_points is not None else 250
             )
@@ -415,15 +456,17 @@ class QuantumResult:
     ):
         self.system = system
         self.dimension = system.dimension
-        self.energies = np.asarray(energies, dtype=np.float64)
+        e_arr = np.asarray(energies)
+        self.energies = e_arr.astype(np.complex128 if np.iscomplexobj(e_arr) else np.float64)
         self.wavefunctions = list(wavefunctions)
         self.raw_result = raw_result
         self.solver_info = dict(solver_info)
         self._verification_report: Optional[ScientificReport] = None
 
     @property
-    def ground_energy(self) -> float:
-        return float(self.energies[0])
+    def ground_energy(self) -> Union[float, complex]:
+        val = self.energies[0]
+        return complex(val) if np.iscomplexobj(self.energies) else float(val)
 
     def verify(
         self,
@@ -455,7 +498,7 @@ class QuantumResult:
                 model_name=self.system.potential_name,
                 grid=grid_1d,  # type: ignore[arg-type]
                 potential=self.system.potential,  # type: ignore[arg-type]
-                energies=self.energies,
+                energies=np.real(self.energies),
                 wavefunctions=self.wavefunctions,
                 model_params=params,
                 solver_config=self.solver_info,
@@ -492,6 +535,27 @@ class QuantumResult:
             ) from exc
 
         viz = VisualizationEngine(PlotConfiguration(backend=backend))
+        if isinstance(self.raw_result, (FEMBoundarySystem, FDMBoundarySystem)):
+            x = (
+                self.raw_result.mesh.node_coordinates
+                if isinstance(self.raw_result, FEMBoundarySystem)
+                else self.raw_result.grid.x
+            )
+            psi = np.asarray(self.wavefunctions[state_index])
+            y = np.abs(psi) ** 2 if component in ("density", "abs") else (np.imag(psi) if component == "imag" else np.real(psi))
+            if backend == "matplotlib":
+                fig, ax = viz.figures.create_figure(viz.config)
+                ax.plot(x, y, linewidth=viz.config.line_width, label=f"n={state_index}")
+                viz.plot_manager.style_matplotlib_axis(
+                    ax, title=f"State n={state_index} ({self.system.potential_name})",
+                    xlabel="Position $x$", ylabel=component
+                )
+                return fig, {"x": x, "y": y}
+            import plotly.graph_objects as go
+            fig = go.Figure(go.Scatter(x=x, y=y, mode="lines", name=f"n={state_index}"))
+            viz.plot_manager.apply_plotly_layout(fig, title=f"State n={state_index}", xlabel="x", ylabel=component)
+            return fig, {"x": x, "y": y}
+
         if isinstance(self.raw_result, AdaptiveEigenvalueResult):
             return AdaptiveVisualizationEngine(viz.plot_manager).plot_adaptive_solution_overlay(
                 self.raw_result, self.system.potential, state_index=state_index, backend=backend  # type: ignore[arg-type]
@@ -540,11 +604,11 @@ class QuantumResult:
                 self.system.potential, self.system.grid.x  # type: ignore[arg-type]
             )
             return sv.plot_eigenstates(self.raw_result, v_vals, backend=backend)
-        if isinstance(self.system.grid, FEMMesh1D):
+        if isinstance(self.system.grid, FEMMesh1D) and not isinstance(self.raw_result, FEMBoundarySystem):
             return FEMVisualizer(viz.plot_manager).plot_eigenstates(
                 self.raw_result, self.system.potential, backend=backend  # type: ignore[arg-type]
             )
-        if self.dimension == 1:
+        if self.dimension == 1 and not isinstance(self.raw_result, (FEMBoundarySystem, FDMBoundarySystem)):
             return viz.eigenstates.plot_eigenstates_on_potential(
                 self.system.grid,  # type: ignore[arg-type]
                 self.system.potential,  # type: ignore[arg-type]
@@ -554,11 +618,12 @@ class QuantumResult:
 
         cfg = viz.config
         indices = list(range(len(self.energies)))
+        e_real = np.real(self.energies)
         if backend == "matplotlib":
             fig, ax = viz.figures.create_figure(cfg)
-            for idx, e_val in enumerate(self.energies):
+            for idx, e_val in enumerate(e_real):
                 ax.hlines(float(e_val), idx - 0.35, idx + 0.35, colors="#1f77b4", linewidth=2.8)
-            ax.scatter(indices, self.energies, color="#d62728", zorder=4)
+            ax.scatter(indices, e_real, color="#d62728", zorder=4)
             viz.plot_manager.style_matplotlib_axis(
                 ax, title=f"{self.dimension}D Energy Spectrum ({self.system.potential_name})",
                 xlabel="Eigenstate Index $n$", ylabel=cfg.axis_label("E_n", "energy"), legend=False
@@ -566,19 +631,23 @@ class QuantumResult:
             return fig, {"indices": indices, "energies": self.energies}
 
         import plotly.graph_objects as go
-        fig = go.Figure(go.Scatter(x=indices, y=self.energies, mode="markers+lines", name="E_n"))
+        fig = go.Figure(go.Scatter(x=indices, y=e_real, mode="markers+lines", name="Re(E_n)"))
         viz.plot_manager.apply_plotly_layout(
             fig, title=f"{self.dimension}D Energy Spectrum ({self.system.potential_name})",
-            xlabel="State Index n", ylabel="Energy E_n"
+            xlabel="State Index n", ylabel="Energy Re(E_n)"
         )
         return fig, {"indices": indices, "energies": self.energies}
 
     def to_dict(self) -> Dict[str, Any]:
+        e_list = [
+            str(complex(e)) if np.iscomplexobj(self.energies) else float(e)
+            for e in self.energies
+        ]
         return {
             "version": __version__,
             "configuration": self.system.configuration.to_dict(),
             "solver_info": self.solver_info,
-            "energies": [float(e) for e in self.energies],
+            "energies": e_list,
             "verification": self._verification_report.to_dict() if self._verification_report is not None else None
         }
 
@@ -602,20 +671,30 @@ class QuantumResult:
             return path
         if ext == "csv":
             import csv
+            is_cplx = np.iscomplexobj(self.energies)
             with path.open("w", newline="", encoding="utf-8") as f:
                 writer = csv.writer(f)
-                writer.writerow(["state_index", "energy"])
-                for idx, e_val in enumerate(self.energies):
-                    writer.writerow([idx, float(e_val)])
+                if is_cplx:
+                    writer.writerow(["state_index", "energy_real", "energy_imag"])
+                    for idx, e_val in enumerate(self.energies):
+                        writer.writerow([idx, float(np.real(e_val)), float(np.imag(e_val))])
+                else:
+                    writer.writerow(["state_index", "energy"])
+                    for idx, e_val in enumerate(self.energies):
+                        writer.writerow([idx, float(e_val)])
             return path
         if ext == "md":
             ver_st = self._verification_report.status.value if self._verification_report else "NOT_RUN"
+            e_fmt = [
+                f"{complex(e).real:.6f}{complex(e).imag:+.6f}j" if np.iscomplexobj(self.energies) else round(float(e), 6)
+                for e in self.energies
+            ]
             lines = [
                 f"# Quantum Simulation Result ({self.system.potential_name}, {self.dimension}D)",
                 "",
                 f"- **Version:** `{__version__}`",
                 f"- **Verification Status:** `{ver_st}`",
-                f"- **Energies:** `{[round(float(e), 6) for e in self.energies]}`"
+                f"- **Energies:** `{e_fmt}`"
             ]
             path.write_text("\n".join(lines) + "\n", encoding="utf-8")
             return path
@@ -623,7 +702,7 @@ class QuantumResult:
 
 
 class QuantumSolver:
-    """Unified stationary solver dispatching to FDM (1D/2D/3D), Spectral (1D), FEM (1D/2D), or AMR (1D)."""
+    """Unified stationary solver dispatching to FDM (1D/2D/3D), Spectral (1D), FEM (1D/2D), AMR (1D), or Advanced Boundaries (1D)."""
 
     @staticmethod
     def solve(system: QuantumSystem, number_of_states: int = 5) -> QuantumResult:
@@ -640,6 +719,78 @@ class QuantumSolver:
             "Solving %dD system '%s' for %d eigenstate(s) (method=%s).",
             system.dimension, system.potential_name, number_of_states, cfg.solver_method
         )
+
+        # Advanced 1D boundary specification (Dirichlet/Neumann/Robin/Mixed/Bloch) or CAP/PML absorber
+        if system.dimension == 1 and (cfg.boundary_spec is not None or cfg.absorber is not None):
+            bc_spec = cfg.boundary_spec if cfg.boundary_spec is not None else BoundaryConditionManager.from_legacy(bc)
+
+            if cfg.solver_method == "spectral":
+                f_grid = system.grid if isinstance(system.grid, FourierGrid) else FourierGrid.from_spatial_grid(system.grid)  # type: ignore[arg-type]
+                SpectralBoundaryValidator.validate_for_fourier(f_grid, bc_spec, absorber=cfg.absorber)
+                if cfg.absorber is not None:
+                    raise BoundaryConditionError(
+                        "Stationary Fourier Spectral eigensolver requires a Hermitian real periodic Hamiltonian. "
+                        "Use solver_method='fem' or 'fdm' (or OpenBoundaryTDSESolver) for CAP/PML absorbers."
+                    )
+                ham_sp = SpectralHamiltonian(
+                    f_grid, system.potential, mass=cfg.mass, unit_system=cfg.unit_system, hbar=cfg.hbar  # type: ignore[arg-type]
+                )
+                sp_res = SpectralEigenvalueSolver(SpectralSolverConfig(num_eigenvalues=number_of_states)).solve(ham_sp)
+                return QuantumResult(
+                    system=system,
+                    energies=sp_res.energies,
+                    wavefunctions=sp_res.wavefunctions,
+                    raw_result=sp_res,
+                    solver_info={"engine": "SpectralEigenvalueSolver", "method": sp_res.method_used}
+                )
+
+            if cfg.solver_method == "fem":
+                mesh1d = system.grid if isinstance(system.grid, FEMMesh1D) else FEMMesh1D.from_spatial_grid(system.grid, order=cfg.fem_order)  # type: ignore[arg-type]
+                fem_sys = FEMBoundaryIntegrator.assemble(
+                    mesh1d,
+                    system.potential,  # type: ignore[arg-type]
+                    boundary=bc_spec,
+                    mass=cfg.mass,
+                    unit_system=cfg.unit_system,
+                    hbar=cfg.hbar,
+                    absorber=cfg.absorber
+                )
+                evals, vecs = FEMBoundaryIntegrator.solve_eigenproblem(fem_sys, num_eigenvalues=number_of_states)
+                return QuantumResult(
+                    system=system,
+                    energies=evals,
+                    wavefunctions=[vecs[i] for i in range(number_of_states)],
+                    raw_result=fem_sys,
+                    solver_info={
+                        "engine": "FEMBoundaryIntegrator",
+                        "basis_order": f"P{mesh1d.order}",
+                        "absorber_type": fem_sys.absorber_type or "NONE",
+                        "is_hermitian": fem_sys.is_hermitian
+                    }
+                )
+
+            if cfg.solver_method in ("auto", "fdm"):
+                fdm_sys = FDMBoundaryIntegrator.assemble(
+                    system.grid,  # type: ignore[arg-type]
+                    system.potential,  # type: ignore[arg-type]
+                    boundary=bc_spec,
+                    mass=cfg.mass,
+                    unit_system=cfg.unit_system,
+                    hbar=cfg.hbar,
+                    absorber=cfg.absorber
+                )
+                evals, vecs = FDMBoundaryIntegrator.solve_eigenproblem(fdm_sys, num_eigenvalues=number_of_states)
+                return QuantumResult(
+                    system=system,
+                    energies=evals,
+                    wavefunctions=[vecs[i] for i in range(number_of_states)],
+                    raw_result=fdm_sys,
+                    solver_info={
+                        "engine": "FDMBoundaryIntegrator",
+                        "absorber_type": fdm_sys.absorber_type or "NONE",
+                        "is_complex": fdm_sys.is_complex
+                    }
+                )
 
         if cfg.solver_method in ("adaptive_fem", "adaptive_fdm"):
             backend = "fem" if cfg.solver_method == "adaptive_fem" else "fdm"
@@ -782,6 +933,35 @@ class QuantumAnalysis:
             raise IndexError(f"state_index {state_index} out of bounds for {len(result.wavefunctions)} state(s).")
         cfg = result.system.configuration
         wf = result.wavefunctions[state_index]
+        e_val = result.energies[state_index]
+        e_out: Union[float, complex] = complex(e_val) if np.iscomplexobj(result.energies) else float(e_val)
+
+        if isinstance(result.raw_result, FEMBoundarySystem):
+            c = np.asarray(wf)
+            nrm = math.sqrt(max(0.0, float(np.real(np.vdot(c, result.raw_result.S_full @ c)))))
+            return {
+                "dimension": 1,
+                "state_index": state_index,
+                "energy": e_out,
+                "norm": nrm,
+                "absorber_type": result.raw_result.absorber_type or "NONE",
+                "boundary": result.raw_result.boundary.to_metadata()
+            }
+
+        if isinstance(result.raw_result, FDMBoundarySystem):
+            g = result.raw_result.grid
+            arr = np.asarray(wf)
+            dens = np.abs(arr) ** 2
+            ex = float(np.real(g.integrate(g.x.astype(np.float64) * dens)))
+            return {
+                "dimension": 1,
+                "state_index": state_index,
+                "energy": e_out,
+                "norm": float(g.norm(arr)),
+                "expectation_x": ex,
+                "absorber_type": result.raw_result.absorber_type or "NONE",
+                "boundary": result.raw_result.boundary.to_metadata()
+            }
 
         if isinstance(result.raw_result, AdaptiveEigenvalueResult):
             amr = result.raw_result
@@ -802,7 +982,7 @@ class QuantumAnalysis:
             return {
                 "dimension": 1,
                 "state_index": state_index,
-                "energy": float(result.energies[state_index]),
+                "energy": float(np.real(result.energies[state_index])),
                 "norm": float(g.norm(wf)),
                 "expectation_x": ex,
                 "amr_status": amr.status.value,
@@ -838,7 +1018,7 @@ class QuantumAnalysis:
             return {
                 "dimension": 2,
                 "state_index": state_index,
-                "energy": float(result.energies[state_index]),
+                "energy": float(np.real(result.energies[state_index])),
                 "num_nodes": result.system.grid.num_nodes,
                 "num_elements": result.system.grid.num_elements,
                 "residual": float(result.raw_result.residuals[state_index])
@@ -888,7 +1068,7 @@ class QuantumAnalysis:
 
 
 class QuantumSimulation:
-    """Primary user-facing entry point for 1D, 2D, and 3D simulations (FDM, Spectral, FEM, AMR)."""
+    """Primary user-facing entry point for 1D, 2D, and 3D simulations (FDM, Spectral, FEM, AMR, Open BCs)."""
 
     def __init__(
         self,
@@ -901,6 +1081,8 @@ class QuantumSimulation:
         domain: Optional[Tuple[Tuple[float, float], ...]] = None,
         grid_points: Optional[Union[int, Tuple[int, ...]]] = None,
         boundary_condition: Literal["dirichlet", "neumann", "periodic"] = "dirichlet",
+        boundary_spec: Optional[MixedBoundary] = None,
+        absorber: Optional[Any] = None,
         accuracy_order: int = 2,
         solver_method: Literal["auto", "fdm", "spectral", "fem", "adaptive_fem", "adaptive_fdm"] = "auto",
         fem_order: Literal[1, 2] = 2,
@@ -919,6 +1101,8 @@ class QuantumSimulation:
             domain=domain,
             grid_points=grid_points,
             boundary_condition=boundary_condition,
+            boundary_spec=boundary_spec,
+            absorber=absorber,
             accuracy_order=accuracy_order,
             solver_method=solver_method,
             fem_order=fem_order,
