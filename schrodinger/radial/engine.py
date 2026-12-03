@@ -80,13 +80,33 @@ class RadialQuantumEngine:
         r_max: float = 20.0,
         num_eigenvalues: int = 3,
         num_points: int = 120,
+        grid_grading: Literal["uniform", "power", "exponential"] = "power",
         discretization: RadialDiscretization = "fem",
         fem_order: Literal[1, 2] = 2,
+        mass: float = 1.0,
+        unit_system: Literal["dimensionless", "si"] = "dimensionless",
+        hbar: Optional[float] = None,
+        boundary_config: Optional[RadialBoundaryConfig] = None,
         radial_grid: Optional[RadialGrid] = None
     ) -> Dict[int, RadialEigenvalueResult]:
-        grid = radial_grid if radial_grid is not None else RadialGridManager.power_graded(r_max=r_max, num_points=num_points)
-        cfg = RadialSolverConfig(num_eigenvalues=num_eigenvalues, discretization=discretization, fem_order=fem_order)
-        return RadialEigenvalueSolver(cfg).solve_channels(grid, potential, l_values=l_values)
+        if radial_grid is not None:
+            grid = radial_grid
+        elif grid_grading == "uniform":
+            grid = RadialGridManager.uniform(r_max=r_max, num_points=num_points)
+        elif grid_grading == "exponential":
+            grid = RadialGridManager.exponential_graded(r_max=r_max, num_points=num_points)
+        else:
+            grid = RadialGridManager.power_graded(r_max=r_max, num_points=num_points, power=2.0)
+
+        cfg = RadialSolverConfig(
+            num_eigenvalues=num_eigenvalues,
+            discretization=discretization,
+            fem_order=fem_order
+        )
+        return RadialEigenvalueSolver(cfg).solve_channels(
+            grid, potential, l_values=l_values, mass=mass,
+            unit_system=unit_system, hbar=hbar, boundary_config=boundary_config
+        )
 
     @staticmethod
     def reconstruct_3d_state(radial_wf: RadialWavefunction, m: int = 0) -> FullWavefunction3D:
