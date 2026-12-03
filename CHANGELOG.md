@@ -78,6 +78,17 @@ All notable changes to the **Schrödinger Equation Solver** project are document
   - `AMRBenchmarkSuite` (Benchmarks 1–5 comparing Uniform FEM, Adaptive FEM, Uniform FDM, and Adaptive Non-Uniform FDM) and `AdaptiveVisualizationEngine` integrated with `PlotManager`.
 - **Public API Integration:** Added `solver_method="adaptive_fem"` and `"adaptive_fdm"` to `QuantumSimulation` and exported `AdaptiveMeshRefinementEngine` in `schrodinger` / `schrodinger_solver`.
 - **Documentation & Tests:** Added `docs/adaptive_mesh_refinement.md` and `tests/test_adaptive.py`.
+## [1.4.0] — Milestone 29: Advanced Boundary Conditions & Absorbing Boundary Engine
+### Added
+- **Advanced Boundary Conditions Package (`schrodinger.boundaries`):**
+  - Unified boundary hierarchy (`DirichletBoundary`, `NeumannBoundary`, `RobinBoundary`, `PeriodicBoundary`, `MixedBoundary`, `OpenQuantumDomain`, `BoundaryValidationEngine`, `BoundaryConditionManager`) with full complex-value support, outward-normal sign conventions, and limiting-case consistency.
+  - **Complex Absorbing Potential (`ComplexAbsorbingPotential`, `CAPProfile`):** Polynomial, smooth exponential, $C^2$ smooth-ramp, and custom absorbing profiles strictly separated from the physical domain with verified damping sign convention $V_{\text{eff}} = V - iW(x)$.
+  - **Schrödinger PML Foundation (`PMLBoundary`, `PMLConfig`):** Complex coordinate stretching $s(x) = 1 + e^{i\theta}\sigma(x)$ integrated with both 1D FEM and 1D uniform/non-uniform FDM.
+  - **Solver Integrators (`solvers.py`):** `FEMBoundaryIntegrator` (homogeneous & inhomogeneous Dirichlet/Neumann/Robin/Bloch-Periodic/CAP/PML), `FDMBoundaryIntegrator` (conservative unequal-spacing finite-volume formulation), and `SpectralBoundaryValidator` (explicitly rejecting non-periodic and PML configurations on `FourierGrid`).
+  - **Open-Boundary TDSE & Probability Accounting (`dynamics.py`):** `OpenBoundaryTDSESolver` tracking remaining, physical-domain, and absorbed probabilities, outward interface probability currents, and exact Crank–Nicolson probability balance.
+  - **Reflection, CAP Sweeps & Open Scattering (`analysis.py`, `benchmarks.py`):** `BoundaryReflectionAnalyzer` (against exact free-space Gaussian reference), `CAPParameterAnalyzer`, `OpenBoundaryScatteringEngine` (barrier & step scattering vs. momentum-averaged analytical $R, T$), and `BoundaryBenchmarkSuite` (Benchmarks 1–5).
+  - **Visualization & Facade (`visualization.py`, `engine.py`):** `BoundaryVisualizer` integrated with `PlotManager` and `BoundaryConditionEngine` exported at package root.
+- **Documentation & Tests:** Added `docs/advanced_boundaries.md`, `tests/test_boundaries.py`, and updated `pyproject.toml`, `schrodinger/_version.py`, `schrodinger/api.py`, `README.md`, and `CHANGELOG.md`.
 
 ## [1.5.0] — Milestone 30: Radial Schrödinger Equation & Spherical Coordinate Solver
 ### Added
