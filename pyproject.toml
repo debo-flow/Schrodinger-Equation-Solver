@@ -4,21 +4,21 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "schrodinger-equation-solver"
-version = "1.4.0"
-description = "Modular computational quantum mechanics platform for 1D, 2D, and 3D Schrödinger systems."
+version = "1.5.0"
+description = "Modular computational quantum mechanics platform for 1D, 2D, 3D, and spherical/radial Schrödinger systems."
 readme = "README.md"
 license = {file = "LICENSE"}
 requires-python = ">=3.9"
 keywords = [
     "quantum-mechanics",
     "schrodinger-equation",
+    "radial-schrodinger-equation",
+    "spherical-harmonics",
+    "hydrogen-atom",
     "absorbing-boundary-conditions",
-    "complex-absorbing-potential",
-    "perfectly-matched-layer",
     "adaptive-mesh-refinement",
     "finite-element-method",
-    "spectral-methods",
-    "scientific-computing"
+    "spectral-methods"
 ]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
