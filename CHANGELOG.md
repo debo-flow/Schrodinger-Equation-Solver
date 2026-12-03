@@ -79,3 +79,14 @@ All notable changes to the **Schrödinger Equation Solver** project are document
 - **Public API Integration:** Added `solver_method="adaptive_fem"` and `"adaptive_fdm"` to `QuantumSimulation` and exported `AdaptiveMeshRefinementEngine` in `schrodinger` / `schrodinger_solver`.
 - **Documentation & Tests:** Added `docs/adaptive_mesh_refinement.md` and `tests/test_adaptive.py`.
 
+## [1.5.0] — Milestone 30: Radial Schrödinger Equation & Spherical Coordinate Solver
+### Added
+- **Radial & Spherical Coordinate Package (`schrodinger.radial`):**
+  - `SphericalCoordinates`, `SphericalCoordinateSystem`, `SphericalGrid`, and `SphericalIntegrationEngine` implementing physics-convention $(r, \theta, \phi)$ conversions, volume element $dV = r^2\sin\theta\,dr\,d\theta\,d\phi$, and Gauss–Legendre / periodic-trapezoidal solid-angle & 3D volume quadrature.
+  - `RadialGrid`, `RadialMesh`, `RadialGridAnalyzer`, and `RadialGridManager` enforcing $r \ge 0$ with uniform, power-graded, exponential-graded, and discontinuity-aligned piecewise radial grids interoperable with `NonUniformGrid`, `AdaptiveGrid`, and `FEMMesh1D`.
+  - `AngularMomentumState`, `AngularMomentumEngine`, `CentrifugalPotential` ($\hbar^2 l(l+1)/(2mr^2)$), and `SphericalHarmonicEngine` ($Y_l^m(\theta, \phi)$ with Condon–Shortley phase, conjugation symmetry, and $S^2$ orthonormality validation).
+  - `RadialPotential` library (`FreeRadialPotential`, `SphericalInfiniteWell`, `SphericalFiniteWell`, `HarmonicOscillator3DRadial`, `CoulombRadialPotential` in atomic & SI units, `YukawaRadialPotential`, `SphericalBarrierPotential`, `RadialDoubleWellPotential`) preserving physical $1/r$ singularities without silent cutoffs.
+  - `RadialHamiltonian`, `RadialBoundaryConfig`, `RadialWavefunction` (safe L'Hôpital $R(0) = u'(0^+)$ reconstruction, node counting, radial expectation values), and `FullWavefunction3D` ($\Psi_{nlm} = R_{nl} Y_l^m$).
+  - `RadialFDMSolver`, `RadialFEMSolver` (P1/P2 reduced radial $Hc = ESc$), `RadialAdaptiveSolver` (Milestone 28 AMR integration), and `RadialEigenvalueSolver` (multi-$l$ channel sweeps).
+  - `CentralPotentialAnalyzer`, `RadialBenchmarkSuite` (Hydrogen-like atom, 3D harmonic oscillator, and spherical infinite well via exact `brentq` spherical Bessel zeros), `RadialVerificationEngine`, `RadialVisualizationEngine`, and `RadialQuantumEngine`.
+- **Documentation & Tests:** Added `docs/radial_schrodinger.md`, `tests/test_radial.py`, and updated `pyproject.toml`, `schrodinger/_version.py`, `schrodinger/__init__.py`, `schrodinger_solver/__init__.py`, `README.md`, and `CHANGELOG.md`.
