@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Schrödinger Equation Solver v1.4.0 — Interactive Quantum Laboratory</title>
+  <title>Schrödinger Equation Solver v1.5.0 — Interactive Quantum Laboratory</title>
   <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
   <style>
     /* =====================================================================
@@ -226,14 +226,14 @@
       margin-bottom: 0.95rem;
     }
     .tab-btn {
-      padding: 0.54rem 0.86rem;
+      padding: 0.54rem 0.84rem;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text-secondary);
       border-radius: var(--radius);
       cursor: pointer;
       font-family: var(--font-body);
-      font-size: 0.84rem;
+      font-size: 0.83rem;
       font-weight: 600;
       transition: all 0.15s;
     }
@@ -402,6 +402,13 @@
       border-radius: var(--radius);
       overflow: hidden;
     }
+    .plot-box-tall {
+      width: 100%;
+      min-height: 440px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
     .plot-split {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -456,7 +463,7 @@
     <div class="header-inner">
       <div class="brand">
         <h1>Schrödinger Equation Solver</h1>
-        <p>Interactive Computational Quantum Mechanics · FDM, Spectral, FEM, AMR &amp; Open Boundaries Lab (ℏ = 1, k<sub>B</sub> = 1)</p>
+        <p>Interactive Computational Quantum Mechanics · FDM, Spectral, FEM, AMR, Open Boundaries &amp; Radial 3D Lab (ℏ = 1, k<sub>B</sub> = 1)</p>
       </div>
       <div class="header-links">
         <label class="theme-picker" for="ui-theme-select" title="Switch Scientific UI Theme">
@@ -468,7 +475,7 @@
             <option value="modern-light">Modern Lab (Light)</option>
           </select>
         </label>
-        <span class="badge">v1.4.0</span>
+        <span class="badge">v1.5.0</span>
         <a class="gh-btn" href="https://github.com/debo-flow/Schrodinger-Equation-Solver" target="_blank" rel="noopener">GitHub Repo</a>
         <a class="gh-btn" href="https://github.com/debo-flow/Schrodinger-Equation-Solver/releases" target="_blank" rel="noopener">Releases</a>
       </div>
@@ -486,6 +493,7 @@
       <button class="tab-btn" onclick="switchTab('fem', this)">7. Finite Element Lab (FEM)</button>
       <button class="tab-btn" onclick="switchTab('amr', this)">8. Adaptive Mesh Lab (AMR)</button>
       <button class="tab-btn" onclick="switchTab('boundaries', this)">9. Absorbing Boundaries (CAP &amp; PML)</button>
+      <button class="tab-btn" onclick="switchTab('radial', this)">10. Radial &amp; Spherical Lab</button>
     </div>
 
     <!-- ============================================================ -->
@@ -916,7 +924,7 @@
     </section>
 
     <!-- ============================================================ -->
-    <!-- TAB 9: ABSORBING BOUNDARIES (CAP & PML) — NEW IN v1.4.0      -->
+    <!-- TAB 9: ABSORBING BOUNDARIES (CAP & PML) — v1.4.0             -->
     <!-- ============================================================ -->
     <section id="tab-boundaries" class="panel">
       <div class="equation-bar">
@@ -979,10 +987,81 @@
         </div>
       </div>
     </section>
+
+    <!-- ============================================================ -->
+    <!-- TAB 10: RADIAL & SPHERICAL LAB — NEW IN v1.5.0               -->
+    <!-- ============================================================ -->
+    <section id="tab-radial" class="panel">
+      <div class="equation-bar">
+        <span class="equation-formula">[ −(ℏ²/2m) d²/dr² + ℏ²l(l+1)/(2mr²) + V(r) ] u(r) = E u(r) , &nbsp;&nbsp; Ψ_nlm(r,θ,φ) = [u(r)/r] Y_l^m(θ,φ)</span>
+        <span class="equation-tag">Radial P2 FEM &amp; Spherical Harmonics · v1.5.0</span>
+      </div>
+      <div class="grid-layout">
+        <div class="controls">
+          <h3>Central Potential &amp; Quantum Numbers</h3>
+          <div class="field">
+            <div class="field-header"><span>Central Potential V(r)</span></div>
+            <select id="rad-pot" onchange="updateRadial()">
+              <option value="hydrogen">Hydrogen-Like Atom: −Z / r</option>
+              <option value="qho3d">3D Harmonic Oscillator: ½ ω² r²</option>
+              <option value="sw_inf">Spherical Infinite Well [0, a]</option>
+              <option value="sw_fin">Spherical Finite Well (V₀ = 12, a = 2)</option>
+              <option value="yukawa">Yukawa Screened: −2 e⁻ᵘʳ / r</option>
+            </select>
+          </div>
+          <div class="field">
+            <div class="field-header"><span id="rad-p1-lbl">Nuclear Charge (Z)</span><span class="field-val" id="rad-p1-val">1.0</span></div>
+            <input type="range" id="rad-p1" min="1.0" max="3.0" step="0.5" value="1.0" oninput="updateRadial()" />
+          </div>
+          <div class="field">
+            <div class="field-header"><span>Angular Momentum (l)</span><span class="field-val" id="rad-l-val">1 (p)</span></div>
+            <input type="range" id="rad-l" min="0" max="3" step="1" value="1" oninput="onRadialLChange()" />
+          </div>
+          <div class="field">
+            <div class="field-header"><span>Magnetic Number (m)</span><span class="field-val" id="rad-m-val">0</span></div>
+            <input type="range" id="rad-m" min="-1" max="1" step="1" value="0" oninput="updateRadial()" />
+          </div>
+          <div class="field">
+            <div class="field-header"><span>Radial Index (nᵣ)</span><span class="field-val" id="rad-nr-val">0</span></div>
+            <input type="range" id="rad-nr" min="0" max="2" step="1" value="0" oninput="updateRadial()" />
+          </div>
+          <div class="field">
+            <div class="field-header"><span>Radial Curve Display</span></div>
+            <select id="rad-mode" onchange="updateRadial()">
+              <option value="prob">Radial Probability P(r) = |u(r)|² = r²|R(r)|²</option>
+              <option value="u">Reduced Radial u(r) = r R(r)</option>
+              <option value="R">Physical Radial R(r) = u(r) / r</option>
+            </select>
+          </div>
+          <div class="field">
+            <div class="field-header"><span>3D / Angular Visualization</span></div>
+            <select id="rad-view" onchange="updateRadial()">
+              <option value="slice">3D Orbital Slice |Ψ_nlm(x, 0, z)|²</option>
+              <option value="ylm">Spherical Harmonic Surface |Y_l^m(θ, φ)|²</option>
+            </select>
+          </div>
+          <p class="note">Uses origin-graded P2 FEM with exact 5-point Gauss–Legendre quadrature (strictly r_q &gt; 0 so −Z/r and centrifugal l(l+1)/(2r²) require no artificial origin cutoff). R(0) uses exact L'Hôpital derivative u'(0⁺) for l = 0 and 0 for l ≥ 1.</p>
+        </div>
+        <div>
+          <div class="metrics" id="rad-metrics"></div>
+          <div class="plot-split">
+            <div id="rad-wf-plot" class="plot-box"></div>
+            <div id="rad-veff-plot" class="plot-box"></div>
+          </div>
+          <div id="rad-orbital-plot" class="plot-box-tall mt-1"></div>
+          <div class="table-wrap">
+            <table id="rad-table">
+              <thead><tr><th>State nᵣ</th><th>Channel</th><th>Numerical E</th><th>Analytical Ref</th><th>|E − E_ref|</th><th>Nodes</th><th>⟨r⟩</th><th>Norm</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer>
-    <strong>Schrödinger Equation Solver v1.4.0</strong> · BSD-3-Clause License ·
+    <strong>Schrödinger Equation Solver v1.5.0</strong> · BSD-3-Clause License ·
     <a href="https://github.com/debo-flow/Schrodinger-Equation-Solver" target="_blank" rel="noopener">Source Code &amp; Python Package on GitHub</a>
   </footer>
 
@@ -1115,6 +1194,7 @@
       if (activeTab === 'fem') updateFEM();
       if (activeTab === 'amr') updateAMR();
       if (activeTab === 'boundaries') drawBoundaries();
+      if (activeTab === 'radial') updateRadial();
     }
 
     function setTheme(themeName) {
@@ -1836,7 +1916,7 @@
     }
 
     // =========================================================================
-    // SHARED DENSE SYMMETRIC JACOBI EIGENSOLVER (USED BY TABS 6, 7 & 8)
+    // SHARED DENSE SYMMETRIC JACOBI EIGENSOLVER (USED BY TABS 6, 7, 8 & 10)
     // =========================================================================
     function jacobiEigen(mat) {
       const n = mat.length;
@@ -2383,6 +2463,25 @@
         }
       }
       return { xs, ys };
+    }
+
+    function evalFEMPoint(verts, order, cFull, xVal) {
+      const E = verts.length - 1;
+      if (xVal <= verts[0]) return cFull[0];
+      if (xVal >= verts[E]) return cFull[cFull.length - 1];
+      let lo = 0, hi = E - 1;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (xVal > verts[mid + 1]) lo = mid + 1;
+        else hi = mid;
+      }
+      const xa = verts[lo], xb = verts[lo + 1];
+      const xi = -1.0 + 2.0 * ((xVal - xa) / (xb - xa));
+      const { N } = femShape(order, xi);
+      const base = order * lo;
+      let val = 0.0;
+      for (let i = 0; i < N.length; i++) val += cFull[base + i] * N[i];
+      return val;
     }
 
     function updateFEM() {
@@ -2994,11 +3093,10 @@
     let bndX = new Float64Array(BND_N);
     let bndDx = 0.1;
     let bndV = new Float64Array(BND_N);
-    let bndAbsProfile = new Float64Array(BND_N); // W(x) for CAP or sigma(x) for PML
+    let bndAbsProfile = new Float64Array(BND_N);
     let bndPsiRe = new Float64Array(BND_N);
     let bndPsiIm = new Float64Array(BND_N);
 
-    // Precomputed complex tridiagonal Hamiltonian H and Thomas LU factors for A = I + i*dt/2 * H
     let bndHmRe, bndHmIm, bndH0Re, bndH0Im, bndHpRe, bndHpIm;
     let bndARe, bndAIm, bndCPrimeRe, bndCPrimeIm, bndDenRe, bndDenIm, bndDenMag;
 
@@ -3027,7 +3125,7 @@
         const g = 3.0;
         return Math.expm1(g * u * u) / Math.expm1(g);
       }
-      return u * u; // Polynomial p=2 (used by cap_poly and pml)
+      return u * u;
     }
 
     function evalAbsorberAt(x, mode, width, strength) {
@@ -3084,13 +3182,12 @@
       const invN = 1.0 / Math.sqrt(Math.max(normSq, 1e-15));
       for (let i = 0; i < BND_N; i++) { bndPsiRe[i] *= invN; bndPsiIm[i] *= invN; }
 
-      // Assemble complex tridiagonal H on interior nodes j = 0 .. n-1 (grid index idx = j + 1)
       const n = BND_N - 2;
       const alpha = 0.5 / (bndDx * bndDx);
       const isPML = mode === 'pml';
       const isCAP = mode.startsWith('cap_');
-      const cosT = Math.SQRT1_2; // cos(pi/4)
-      const sinT = Math.SQRT1_2; // sin(pi/4)
+      const cosT = Math.SQRT1_2;
+      const sinT = Math.SQRT1_2;
 
       bndHmRe = new Float64Array(n); bndHmIm = new Float64Array(n);
       bndH0Re = new Float64Array(n); bndH0Im = new Float64Array(n);
@@ -3104,7 +3201,6 @@
           bndH0Re[j] = 2.0 * alpha + bndV[idx];
           bndH0Im[j] = isCAP ? -bndAbsProfile[idx] : 0.0;
         } else {
-          // Complex coordinate stretching s(x) = 1 + exp(i*pi/4)*sigma(x)
           const sigN = bndAbsProfile[idx];
           const sigL = evalAbsorberAt(bndX[idx] - 0.5 * bndDx, mode, width, strength);
           const sigR = evalAbsorberAt(bndX[idx] + 0.5 * bndDx, mode, width, strength);
@@ -3113,13 +3209,11 @@
           const sLr = 1.0 + cosT * sigL, sLi = sinT * sigL;
           const sRr = 1.0 + cosT * sigR, sRi = sinT * sigR;
 
-          // pL = sN * sL, c_m = -alpha / pL
           const pLr = sNr * sLr - sNi * sLi, pLi = sNr * sLi + sNi * sLr;
           const pLm = pLr * pLr + pLi * pLi;
           bndHmRe[j] = -alpha * pLr / pLm;
           bndHmIm[j] = alpha * pLi / pLm;
 
-          // pR = sN * sR, c_p = -alpha / pR
           const pRr = sNr * sRr - sNi * sRi, pRi = sNr * sRi + sNi * sRr;
           const pRm = pRr * pRr + pRi * pRi;
           bndHpRe[j] = -alpha * pRr / pRm;
@@ -3130,7 +3224,6 @@
         }
       }
 
-      // Precompute Thomas LU factors for A = I + i*(dt/2)*H
       const halfDt = 0.5 * BND_DT;
       bndARe = new Float64Array(n); bndAIm = new Float64Array(n);
       bndCPrimeRe = new Float64Array(n); bndCPrimeIm = new Float64Array(n);
@@ -3138,7 +3231,6 @@
       bndDenMag = new Float64Array(n);
 
       for (let j = 0; j < n; j++) {
-        // a_j = i * halfDt * hm_j, b_j = 1 + i * halfDt * h0_j, c_j = i * halfDt * hp_j
         const aR = -halfDt * bndHmIm[j], aI = halfDt * bndHmRe[j];
         const bR = 1.0 - halfDt * bndH0Im[j], bI = halfDt * bndH0Re[j];
         const cR = -halfDt * bndHpIm[j], cI = halfDt * bndHpRe[j];
@@ -3198,7 +3290,6 @@
 
       for (let j = 0; j < n; j++) {
         const idx = j + 1;
-        // (H * psi)_j
         const pLmR = bndPsiRe[idx - 1], pLmI = bndPsiIm[idx - 1];
         const p0R = bndPsiRe[idx], p0I = bndPsiIm[idx];
         const pRpR = bndPsiRe[idx + 1], pRpI = bndPsiIm[idx + 1];
@@ -3210,7 +3301,6 @@
                   + (bndH0Re[j] * p0I + bndH0Im[j] * p0R)
                   + (bndHpRe[j] * pRpI + bndHpIm[j] * pRpR);
 
-        // RHS d = (I - i*halfDt*H) psi
         let numR = p0R + halfDt * hpI;
         let numI = p0I - halfDt * hpR;
 
@@ -3234,7 +3324,6 @@
         nextIm[j + 1] = dPrimeIm[j] - (bndCPrimeRe[j] * nxtI + bndCPrimeIm[j] * nxtR);
       }
 
-      // Exact discrete CAP absorption & outward interface fluxes using midpoint state
       if (isCAP) {
         let dAbs = 0.0;
         for (let i = 1; i < BND_N - 1; i++) {
@@ -3252,7 +3341,6 @@
         bndCumAbs += (pOld - pNew);
       }
 
-      // Outward probability current at physical interfaces x = +/- 6
       const iL = Math.max(1, Math.min(BND_N - 2, Math.round((BND_PHYS_MIN - bndX[0]) / bndDx)));
       const iR = Math.max(1, Math.min(BND_N - 2, Math.round((BND_PHYS_MAX - bndX[0]) / bndDx)));
       const midLR = 0.5 * (bndPsiRe[iL] + nextRe[iL]), midLI = 0.5 * (bndPsiIm[iL] + nextIm[iL]);
@@ -3397,6 +3485,407 @@
         if (s % 5 === 0 || s === stepsNeeded) recordBoundarySample();
       }
       drawBoundaries();
+    }
+
+    // =========================================================================
+    // 10. RADIAL SCHRÖDINGER & SPHERICAL HARMONIC LAB — v1.5.0
+    // =========================================================================
+    const SPECTRO_LETTERS = ['s', 'p', 'd', 'f', 'g'];
+
+    function assocLegendre(l, mAbs, x) {
+      let pmm = 1.0;
+      if (mAbs > 0) {
+        const somx2 = Math.sqrt(Math.max(0.0, (1.0 - x) * (1.0 + x)));
+        let f = 1.0;
+        for (let i = 1; i <= mAbs; i++) {
+          pmm *= -f * somx2;
+          f += 2.0;
+        }
+      }
+      if (l === mAbs) return pmm;
+      let pmmp1 = x * (2.0 * mAbs + 1.0) * pmm;
+      if (l === mAbs + 1) return pmmp1;
+      let pll = 0.0;
+      for (let ll = mAbs + 2; ll <= l; ll++) {
+        pll = ((2.0 * ll - 1.0) * x * pmmp1 - (ll + mAbs - 1.0) * pmm) / (ll - mAbs);
+        pmm = pmmp1;
+        pmmp1 = pll;
+      }
+      return pll;
+    }
+
+    function sphHarmAbsSq(l, m, theta) {
+      const mAbs = Math.abs(m);
+      const normSq = ((2.0 * l + 1.0) / (4.0 * Math.PI)) * (fact(l - mAbs) / fact(l + mAbs));
+      const p = assocLegendre(l, mAbs, Math.cos(theta));
+      return normSq * p * p;
+    }
+
+    function sphBesselJ(l, x) {
+      if (x < 1e-8) return l === 0 ? 1.0 : 0.0;
+      let j0 = Math.sin(x) / x;
+      if (l === 0) return j0;
+      let j1 = (Math.sin(x) / x - Math.cos(x)) / x;
+      if (l === 1) return j1;
+      for (let k = 1; k < l; k++) {
+        const j2 = ((2 * k + 1) / x) * j1 - j0;
+        j0 = j1;
+        j1 = j2;
+      }
+      return j1;
+    }
+
+    function sphBesselZeros(l, count) {
+      if (l === 0) return Array.from({ length: count }, (_, i) => (i + 1) * Math.PI);
+      const roots = [];
+      let xL = 0.05;
+      let fL = sphBesselJ(l, xL);
+      const step = 0.2;
+      while (roots.length < count) {
+        const xR = xL + step;
+        const fR = sphBesselJ(l, xR);
+        if (fL * fR <= 0.0) {
+          let a = xL, b = xR, fa = fL;
+          for (let it = 0; it < 50; it++) {
+            const mid = 0.5 * (a + b);
+            const fm = sphBesselJ(l, mid);
+            if (fa * fm <= 0.0) b = mid;
+            else { a = mid; fa = fm; }
+          }
+          roots.push(0.5 * (a + b));
+        }
+        xL = xR; fL = fR;
+      }
+      return roots;
+    }
+
+    function onRadialLChange() {
+      const l = parseInt(document.getElementById('rad-l').value, 10);
+      const mSlider = document.getElementById('rad-m');
+      mSlider.min = -l;
+      mSlider.max = l;
+      let curM = parseInt(mSlider.value, 10);
+      if (curM < -l) curM = -l;
+      if (curM > l) curM = l;
+      mSlider.value = curM;
+      updateRadial();
+    }
+
+    function updateRadial() {
+      const tc = getThemeColors();
+      const potType = document.getElementById('rad-pot').value;
+      const p1 = parseFloat(document.getElementById('rad-p1').value);
+      const l = parseInt(document.getElementById('rad-l').value, 10);
+      const m = parseInt(document.getElementById('rad-m').value, 10);
+      const nrSel = parseInt(document.getElementById('rad-nr').value, 10);
+      const radMode = document.getElementById('rad-mode').value;
+      const viewMode = document.getElementById('rad-view').value;
+
+      const p1Lbl = document.getElementById('rad-p1-lbl');
+      let rMax, verts, Vcentral, refList = [null, null, null], plotRMax;
+      const E = 20;
+
+      if (potType === 'hydrogen') {
+        p1Lbl.textContent = 'Nuclear Charge (Z)';
+        const Z = p1;
+        rMax = 42.0 / Z;
+        plotRMax = Math.min(rMax, 28.0 / Z);
+        verts = Array.from({ length: E + 1 }, (_, i) => rMax * Math.pow(i / E, 2.3));
+        Vcentral = (r) => -Z / r;
+        refList = [0, 1, 2].map(nr => -(Z * Z) / (2.0 * Math.pow(nr + l + 1, 2)));
+      } else if (potType === 'qho3d') {
+        p1Lbl.textContent = 'Frequency (ω)';
+        const w = 0.5 * p1 + 0.25;
+        rMax = 8.5 / Math.sqrt(w);
+        plotRMax = Math.min(rMax, 6.5 / Math.sqrt(w));
+        verts = Array.from({ length: E + 1 }, (_, i) => (rMax * i) / E);
+        Vcentral = (r) => 0.5 * w * w * r * r;
+        refList = [0, 1, 2].map(nr => w * (2 * nr + l + 1.5));
+      } else if (potType === 'sw_inf') {
+        p1Lbl.textContent = 'Sphere Radius (a)';
+        const a = p1;
+        rMax = a;
+        plotRMax = a;
+        verts = Array.from({ length: E + 1 }, (_, i) => (a * i) / E);
+        Vcentral = () => 0.0;
+        const zeros = sphBesselZeros(l, 3);
+        refList = zeros.map(z => 0.5 * (z * z) / (a * a));
+      } else if (potType === 'sw_fin') {
+        p1Lbl.textContent = 'Well Radius (a)';
+        const a = p1;
+        rMax = a + 6.0;
+        plotRMax = Math.min(rMax, a + 4.5);
+        const eIn = 10, eOut = E - eIn;
+        verts = [];
+        for (let i = 0; i < eIn; i++) verts.push((a * i) / eIn);
+        for (let i = 0; i <= eOut; i++) verts.push(a + ((rMax - a) * i) / eOut);
+        Vcentral = (r) => (r <= a ? -12.0 : 0.0);
+      } else {
+        p1Lbl.textContent = 'Screening (μ × 0.3)';
+        const mu = 0.3 * p1;
+        rMax = 24.0;
+        plotRMax = 16.0;
+        verts = Array.from({ length: E + 1 }, (_, i) => rMax * Math.pow(i / E, 2.2));
+        Vcentral = (r) => -2.0 * Math.exp(-mu * r) / r;
+      }
+
+      document.getElementById('rad-p1-val').textContent = (potType === 'qho3d')
+        ? (0.5 * p1 + 0.25).toFixed(2)
+        : (potType === 'yukawa' ? (0.3 * p1).toFixed(2) : p1.toFixed(1));
+      document.getElementById('rad-l-val').textContent = `${l} (${SPECTRO_LETTERS[l] || l})`;
+      document.getElementById('rad-m-val').textContent = m;
+      document.getElementById('rad-nr-val').textContent = nrSel;
+
+      const centTerm = 0.5 * l * (l + 1);
+      const Veff = (r) => Vcentral(r) + (l === 0 ? 0.0 : centTerm / (r * r));
+
+      // Solve reduced radial P2 FEM with exact u(0) = 0, u(r_max) = 0
+      const res = solveFEM1DFromVerts(verts, Veff, 2, 'dirichlet', 3);
+
+      // Standardize radial sign so first significant interior lobe near origin is positive
+      for (let s = 0; s < res.fullCoeffs.length; s++) {
+        const c = res.fullCoeffs[s];
+        let peak = 0.0;
+        for (let i = 0; i < c.length; i++) if (Math.abs(c[i]) > peak) peak = Math.abs(c[i]);
+        for (let i = 1; i < c.length - 1; i++) {
+          if (Math.abs(c[i]) > 1e-3 * peak) {
+            if (c[i] < 0.0) for (let j = 0; j < c.length; j++) c[j] = -c[j];
+            break;
+          }
+        }
+      }
+
+      // Compute <r>, node counts, and safe R(0) = u'(0+) for l=0 (0 for l>=1)
+      function uPrimeAtZero(cFull) {
+        const h0 = verts[1] - verts[0];
+        return (-1.5 * cFull[0] + 2.0 * cFull[1] - 0.5 * cFull[2]) / (0.5 * h0);
+      }
+
+      function computeExpectationR(cFull) {
+        let ex = 0.0;
+        for (let e = 0; e < E; e++) {
+          const xa = verts[e], xb = verts[e + 1];
+          const jac = 0.5 * (xb - xa), mid = 0.5 * (xa + xb);
+          const base = 2 * e;
+          for (let q = 0; q < 5; q++) {
+            const xi = GL5_X[q], w = GL5_W[q];
+            const rq = mid + jac * xi;
+            const { N } = femShape(2, xi);
+            const uq = cFull[base] * N[0] + cFull[base + 1] * N[1] + cFull[base + 2] * N[2];
+            ex += w * jac * rq * uq * uq;
+          }
+        }
+        return ex;
+      }
+
+      function countRadialNodes(cFull) {
+        let peak = 0.0;
+        for (let i = 1; i < cFull.length - 1; i++) if (Math.abs(cFull[i]) > peak) peak = Math.abs(cFull[i]);
+        let prevSign = 0, nodes = 0;
+        for (let i = 1; i < cFull.length - 1; i++) {
+          if (Math.abs(cFull[i]) > 1e-4 * peak) {
+            const sg = cFull[i] > 0 ? 1 : -1;
+            if (prevSign !== 0 && sg !== prevSign) nodes++;
+            prevSign = sg;
+          }
+        }
+        return nodes;
+      }
+
+      const expRs = res.fullCoeffs.map(computeExpectationR);
+      const nodeCounts = res.fullCoeffs.map(countRadialNodes);
+
+      const selE = res.evals[nrSel];
+      const selRef = refList[nrSel];
+      const specLetter = SPECTRO_LETTERS[l] || `l=${l}`;
+      const stateTitle = potType === 'hydrogen'
+        ? `${nrSel + l + 1}${specLetter} (n=${nrSel + l + 1}, l=${l}, m=${m})`
+        : `nᵣ=${nrSel}, l=${l} (${specLetter}), m=${m}`;
+
+      document.getElementById('rad-metrics').innerHTML = `
+        <div class="metric-card"><div class="metric-label">Selected State</div><div class="metric-value">${stateTitle}</div></div>
+        <div class="metric-card"><div class="metric-label">Energy E</div><div class="metric-value">${selE.toFixed(6)}</div></div>
+        <div class="metric-card"><div class="metric-label">Analytical |Err|</div><div class="metric-value ok">${selRef !== null ? Math.abs(selE - selRef).toExponential(2) : 'Numerical'}</div></div>
+        <div class="metric-card"><div class="metric-label">⟨r⟩ / Degeneracy</div><div class="metric-value">${expRs[nrSel].toFixed(3)} / ${2 * l + 1}-fold</div></div>
+      `;
+
+      // Plot 1: Radial curves (P(r), u(r), or R(r)) for n_r = 0, 1, 2
+      const wfTraces = [];
+      const nPlotR = 220;
+      const rGridPlot = Array.from({ length: nPlotR }, (_, i) => (plotRMax * i) / (nPlotR - 1));
+      for (let nr = 0; nr < res.fullCoeffs.length; nr++) {
+        const cFull = res.fullCoeffs[nr];
+        const r0Val = l === 0 ? uPrimeAtZero(cFull) : 0.0;
+        const ys = rGridPlot.map(r => {
+          const u = evalFEMPoint(verts, 2, cFull, r);
+          if (radMode === 'prob') return u * u;
+          if (radMode === 'u') return u;
+          return r <= 1e-10 ? r0Val : u / r;
+        });
+        const lbl = potType === 'hydrogen'
+          ? `${nr + l + 1}${specLetter} (E=${res.evals[nr].toFixed(4)})`
+          : `nᵣ=${nr} (E=${res.evals[nr].toFixed(4)})`;
+        wfTraces.push({
+          x: rGridPlot,
+          y: ys,
+          mode: 'lines',
+          name: lbl,
+          line: {
+            color: tc.palette[nr % tc.palette.length],
+            width: nr === nrSel ? 2.8 : 1.5,
+            dash: nr === nrSel ? 'solid' : 'dot'
+          }
+        });
+      }
+
+      const yLblRad = radMode === 'prob'
+        ? 'Radial Probability P(r) = |u(r)|²'
+        : (radMode === 'u' ? 'Reduced Radial u(r) = r R(r)' : 'Physical Radial R(r) = u(r) / r');
+
+      Plotly.react('rad-wf-plot', wfTraces, themedLayout({
+        title: `Radial States in l=${l} (${specLetter}) Channel`,
+        xaxis: { title: 'Radius r [a.u.]', range: [0, plotRMax] },
+        yaxis: { title: yLblRad },
+        margin: { t: 45, r: 15, b: 45, l: 58 },
+        legend: { orientation: 'h', y: -0.22 }
+      }), PLOT_CFG);
+
+      // Plot 2: Effective Radial Potential V_eff(r) across l = 0, 1, 2
+      const rV = Array.from({ length: 180 }, (_, i) => Math.max(0.08, (plotRMax * (i + 1)) / 180));
+      const yCapHi = Math.max(3.0, Math.abs(selE) * 2.5 + 2.0);
+      const yCapLo = potType === 'sw_fin' ? -14.0 : (potType === 'hydrogen' || potType === 'yukawa' ? -Math.max(2.5, p1 * 2.2) : -0.5);
+      const veffTraces = [];
+      const lCompare = Array.from(new Set([0, 1, 2, l])).sort((a, b) => a - b);
+      lCompare.forEach((lv, idx) => {
+        const yv = rV.map(r => {
+          const val = Vcentral(r) + 0.5 * lv * (lv + 1) / (r * r);
+          return (val > yCapHi * 1.4 || val < yCapLo * 1.4) ? null : val;
+        });
+        veffTraces.push({
+          x: rV,
+          y: yv,
+          mode: 'lines',
+          name: `V_eff (l=${lv})`,
+          line: {
+            color: tc.palette[idx % tc.palette.length],
+            width: lv === l ? 2.6 : 1.5,
+            dash: lv === l ? 'solid' : 'dot'
+          }
+        });
+      });
+      veffTraces.push({
+        x: [0, plotRMax],
+        y: [selE, selE],
+        mode: 'lines',
+        name: `Selected E = ${selE.toFixed(4)}`,
+        line: { color: tc.cursorLine, dash: 'dash', width: 1.5 }
+      });
+
+      Plotly.react('rad-veff-plot', veffTraces, themedLayout({
+        title: 'Effective Radial Potential V_eff(r) = V(r) + l(l+1)/(2r²)',
+        xaxis: { title: 'Radius r [a.u.]', range: [0, plotRMax] },
+        yaxis: { title: 'V_eff(r) [a.u.]', range: [yCapLo, yCapHi] },
+        margin: { t: 45, r: 15, b: 45, l: 55 },
+        legend: { orientation: 'h', y: -0.22 }
+      }), PLOT_CFG);
+
+      // Plot 3: 3D Orbital xz-slice OR Interactive 3D Spherical Harmonic |Y_l^m|^2
+      if (viewMode === 'slice') {
+        const cSel = res.fullCoeffs[nrSel];
+        const r0Sel = l === 0 ? uPrimeAtZero(cSel) : 0.0;
+        const lim = Math.min(plotRMax * 0.92, Math.max(expRs[nrSel] * 2.4, 2.5));
+        const M = 75;
+        const coords = Array.from({ length: M }, (_, i) => -lim + (2.0 * lim * i) / (M - 1));
+        const zMat = [];
+        for (let iz = 0; iz < M; iz++) {
+          const zVal = coords[iz];
+          const row = new Array(M);
+          for (let ix = 0; ix < M; ix++) {
+            const xVal = coords[ix];
+            const r = Math.sqrt(xVal * xVal + zVal * zVal);
+            if (r > rMax) {
+              row[ix] = 0.0;
+            } else {
+              const theta = r > 1e-12 ? Math.acos(Math.max(-1.0, Math.min(1.0, zVal / r))) : 0.0;
+              const u = evalFEMPoint(verts, 2, cSel, r);
+              const Rval = r <= 1e-10 ? r0Sel : u / r;
+              row[ix] = Rval * Rval * sphHarmAbsSq(l, m, theta);
+            }
+          }
+          zMat.push(row);
+        }
+
+        Plotly.react('rad-orbital-plot', [{
+          x: coords,
+          y: coords,
+          z: zMat,
+          type: 'contour',
+          colorscale: tc.colorscale2d,
+          contours: { coloring: 'heatmap' },
+          colorbar: { title: '|Ψ|²', tickfont: { color: tc.fontColor }, titlefont: { color: tc.fontColor } }
+        }], themedLayout({
+          title: `Full 3D Orbital Cross-Section |Ψ(x, y=0, z)|² — ${stateTitle}`,
+          xaxis: { title: 'x [a.u.]' },
+          yaxis: { title: 'z [a.u.]', scaleanchor: 'x' },
+          margin: { t: 45, r: 20, b: 45, l: 55 }
+        }), PLOT_CFG);
+      } else {
+        const nTh = 36, nPh = 48;
+        const sx = [], sy = [], sz = [], sc = [];
+        for (let it = 0; it <= nTh; it++) {
+          const th = (Math.PI * it) / nTh;
+          const rVal = sphHarmAbsSq(l, m, th);
+          const sinT = Math.sin(th), cosT = Math.cos(th);
+          const rx = [], ry = [], rz = [], rc = [];
+          for (let ip = 0; ip <= nPh; ip++) {
+            const ph = (2.0 * Math.PI * ip) / nPh;
+            rx.push(rVal * sinT * Math.cos(ph));
+            ry.push(rVal * sinT * Math.sin(ph));
+            rz.push(rVal * cosT);
+            rc.push(rVal);
+          }
+          sx.push(rx); sy.push(ry); sz.push(rz); sc.push(rc);
+        }
+
+        const axis3d = {
+          gridcolor: tc.gridColor,
+          zerolinecolor: tc.zeroColor,
+          color: tc.fontColor,
+          backgroundcolor: tc.plotBg,
+          showbackground: true
+        };
+
+        Plotly.react('rad-orbital-plot', [{
+          x: sx, y: sy, z: sz, surfacecolor: sc,
+          type: 'surface',
+          colorscale: tc.colorscale2d,
+          showscale: true,
+          colorbar: { title: '|Y|²', tickfont: { color: tc.fontColor }, titlefont: { color: tc.fontColor } }
+        }], {
+          title: `3D Spherical Harmonic Angular Density |Y_${l}^{${m}}(θ, φ)|² (Drag to Rotate)`,
+          paper_bgcolor: tc.paperBg,
+          font: { color: tc.fontColor, family: tc.fontFamily, size: 12 },
+          scene: {
+            xaxis: { ...axis3d, title: 'x' },
+            yaxis: { ...axis3d, title: 'y' },
+            zaxis: { ...axis3d, title: 'z' },
+            aspectmode: 'data'
+          },
+          margin: { t: 45, r: 20, b: 20, l: 20 }
+        }, PLOT_CFG);
+      }
+
+      // Telemetry table
+      const tbody = document.querySelector('#rad-table tbody');
+      tbody.innerHTML = '';
+      for (let nr = 0; nr < res.evals.length; nr++) {
+        const ev = res.evals[nr];
+        const rf = refList[nr];
+        const ch = potType === 'hydrogen' ? `${nr + l + 1}${specLetter} (n=${nr + l + 1})` : `${specLetter} (l=${l})`;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${nr}</td><td>${ch}</td><td>${ev.toFixed(6)}</td><td>${rf !== null ? rf.toFixed(6) : 'Numerical'}</td><td>${rf !== null ? Math.abs(ev - rf).toExponential(2) : '—'}</td><td>${nodeCounts[nr]}</td><td>${expRs[nr].toFixed(4)}</td><td>${res.norms[nr].toFixed(6)}</td>`;
+        tbody.appendChild(tr);
+      }
     }
 
     // Initialize saved scientific theme on load
