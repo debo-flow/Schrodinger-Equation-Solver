@@ -1,6 +1,6 @@
 """
-Schrödinger Equation Solver (v1.5.0)
-Modular computational quantum mechanics platform for 1D, 2D, 3D, and radial/spherical systems.
+Schrödinger Equation Solver (v1.6.0)
+Modular computational quantum mechanics platform for 1D, 2D, 3D, radial/spherical, and spin systems.
 """
 
 from ._version import __version__, __release_status__
@@ -35,6 +35,7 @@ from .fem import FEMEngine
 from .adaptive import AdaptiveMeshRefinementEngine
 from .boundaries import BoundaryConditionEngine
 from .radial import RadialQuantumEngine
+from .spin import QuantumSpinEngine
 
 __all__ = [
     "__version__",
@@ -67,5 +68,6 @@ __all__ = [
     "FEMEngine",
     "AdaptiveMeshRefinementEngine",
     "BoundaryConditionEngine",
-    "RadialQuantumEngine"
+    "RadialQuantumEngine",
+    "QuantumSpinEngine"
 ]
