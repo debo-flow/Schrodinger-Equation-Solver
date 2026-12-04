@@ -101,3 +101,13 @@ All notable changes to the **Schrödinger Equation Solver** project are document
   - `RadialFDMSolver`, `RadialFEMSolver` (P1/P2 reduced radial $Hc = ESc$), `RadialAdaptiveSolver` (Milestone 28 AMR integration), and `RadialEigenvalueSolver` (multi-$l$ channel sweeps).
   - `CentralPotentialAnalyzer`, `RadialBenchmarkSuite` (Hydrogen-like atom, 3D harmonic oscillator, and spherical infinite well via exact `brentq` spherical Bessel zeros), `RadialVerificationEngine`, `RadialVisualizationEngine`, and `RadialQuantumEngine`.
 - **Documentation & Tests:** Added `docs/radial_schrodinger.md`, `tests/test_radial.py`, and updated `pyproject.toml`, `schrodinger/_version.py`, `schrodinger/__init__.py`, `schrodinger_solver/__init__.py`, `README.md`, and `CHANGELOG.md`.
+## [1.6.0] — Milestone 31: Quantum Spin & Angular Momentum Engine
+### Added
+- **Quantum Spin & Angular Momentum Package (`schrodinger.spin`):**
+  - `SpinQuantumNumber`, `QuantumSpinState`, `StateAnalyzer`, and exact half-integer quantum number validation (`s = 0, 1/2, 1, 3/2, ...`, `m_s = -s, ..., +s`, `dim(H) = 2s + 1`) with complex superposition, normalization, Bloch vector, basis transformation, and eigenstate verification support.
+  - `PauliMatrices`, `AngularMomentumOperator`, `SpinOperators`, `OrbitalAngularMomentumOperators` (reusing Milestone 30's `AngularMomentumState` and `SphericalHarmonicEngine`), and `AngularMomentumAlgebra` (commutators, anticommutators, and full $\mathfrak{su}(2)$ commutation/Hermiticity validation).
+  - `SpinMeasurementSimulator` computing exact Born-rule probabilities and eigenstates along $X, Y, Z$, or arbitrary unit vector $\hat{\mathbf{n}}$, with separate reproducible seeded Monte Carlo shot sampling.
+  - `ClebschGordanEngine` (SymPy-backed exact Condon–Shortley $\langle j_1, m_1; j_2, m_2 | j, m\rangle$ with explicit selection rules and orthogonality checks) and `CombinedAngularMomentumSystem` ($\mathcal{H}_l \otimes \mathcal{H}_s$, $\mathbf{J} = \mathbf{L} + \mathbf{S}$, uncoupled vs. coupled basis transformations).
+  - `SpinHamiltonian` and `SpinHamiltonianSolver` supporting spin-independent lifts, operator-built spin Hamiltonians, strict Hermiticity validation, dense/sparse diagonalization, and residual checks.
+  - `SpinVisualizationEngine` (integrated with `PlotManager`) and top-level `QuantumSpinEngine` facade exported in `schrodinger` and `schrodinger_solver`.
+- **Documentation & Tests:** Added `docs/quantum_spin.md` (with 5 runnable examples), `tests/test_spin.py`, and updated `pyproject.toml`, `schrodinger/_version.py`, `README.md`, and `CHANGELOG.md`.
