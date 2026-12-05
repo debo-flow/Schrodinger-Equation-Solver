@@ -1,5 +1,5 @@
 """
-Public convenience alias package for the Schrödinger Equation Solver (v1.6.0).
+Public convenience alias package for the Schrödinger Equation Solver (v1.7.0).
 Re-exports the unified public API from `schrodinger` without duplicating code.
 """
 
@@ -35,7 +35,8 @@ from schrodinger import (
     AdaptiveMeshRefinementEngine,
     BoundaryConditionEngine,
     RadialQuantumEngine,
-    QuantumSpinEngine
+    QuantumSpinEngine,
+    MagneticZeemanEngine
 )
 
 __all__ = [
@@ -70,5 +71,6 @@ __all__ = [
     "AdaptiveMeshRefinementEngine",
     "BoundaryConditionEngine",
     "RadialQuantumEngine",
-    "QuantumSpinEngine"
+    "QuantumSpinEngine",
+    "MagneticZeemanEngine"
 ]
