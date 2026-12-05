@@ -123,3 +123,16 @@ All notable changes to the **Schrödinger Equation Solver** project are document
   - `DipoleTransitionAnalyzer` (`transitions.py`) computing electric-dipole frequencies $\nu = |\Delta E|/h$, $\pi / \sigma^+ / \sigma^-$ polarizations, and exact Wigner–Eckart matrix-element intensities via `ClebschGordanEngine`.
   - `ZeemanVisualizationEngine` (`visualization.py`, integrated with `PlotManager` + static/HTML export) and top-level `MagneticZeemanEngine` facade (`engine.py`) exported from `schrodinger` and `schrodinger_solver`.
 - **Documentation & Tests:** Added `docs/magnetic_zeeman.md` (with 8 runnable examples), `tests/test_magnetic.py`, and updated `pyproject.toml`, `schrodinger/_version.py`, `README.md`, and `CHANGELOG.md`.
+## [1.8.0] — Milestone 33: Hydrogen Atom & Atomic Structure Solver
+### Added
+- **Hydrogen Atom & Atomic Structure Package (`schrodinger.hydrogen`):**
+  - `HydrogenModelConfig`, `HydrogenPhysicsConstants`, and `create_hydrogen_coulomb_potential` (`foundation.py`) implementing reduced mass $\mu = m_e m_N / (m_e + m_N)$ vs. infinite nuclear mass approximations in atomic and SI units while reusing Milestone 30's exact singular `CoulombRadialPotential`.
+  - `HydrogenQuantumNumbers`, `orbital_letter`, and `HydrogenDegeneracyAnalyzer` (`quantum_numbers.py`) validating $(n, l, m_l, s=\tfrac{1}{2}, m_s)$ with spectroscopic notation and ideal Coulomb degeneracies $g_n = n^2$ ($2n^2$ with spin).
+  - `HydrogenEnergyEngine` (`energies.py`) calculating analytical levels $E_n$, binding energies, transition frequencies, and reduced-mass vs. infinite-mass comparisons for $Z = 1, 2, 3, \dots$.
+  - `HydrogenRadialWavefunction` and `HydrogenWavefunction` (`wavefunctions.py`) implementing log-gamma (`gammaln`) overflow-safe Laguerre radial functions, exact Golub–Welsch radial nodes, and full 3D states $\Psi_{nlm} = R_{nl} Y_l^m$ reusing Milestone 30's `SphericalHarmonicEngine`.
+  - `AtomicOrbital` (complex orbitals + real unitary combinations $s, p_x, p_y, p_z, d_{xy}, d_{xz}, d_{yz}, d_{x^2-y^2}, d_{z^2}$) and `HydrogenProbabilityAnalyzer` (`orbitals.py`) clearly separating $|R(r)|^2$, $P(r) = r^2|R(r)|^2$, and $|\Psi|^2$, with enclosed-radius integrals and most-probable radius $r_{\text{mp}}$.
+  - `HydrogenObservablesEngine` (`observables.py`) evaluating $\langle r \rangle, \langle r^2 \rangle, \langle 1/r \rangle, \langle 1/r^2 \rangle, \langle 1/r^3 \rangle$, radial moments with strict convergence/divergence guards, and Coulomb virial theorem verification ($\langle T \rangle = -E_n$, $\langle V \rangle = 2 E_n$).
+  - `HydrogenNumericalValidator` (`numerical.py`) integrating Milestone 30 radial FDM/FEM solvers with analytical overlap, convergence studies, and finite-domain truncation tail diagnostics.
+  - `HydrogenMagneticBridge` (`magnetic.py`) integrating Milestone 32 magnetic moments and Zeeman Hamiltonians for hydrogenic states.
+  - `HydrogenVisualizationEngine` (`visualization.py`, integrated with `PlotManager`) and top-level `HydrogenAtom`, `HydrogenState`, and `HydrogenAtomEngine` (`atom.py`) exported from `schrodinger` and `schrodinger_solver`.
+- **Documentation & Tests:** Added `docs/hydrogen_atom.md` (with 10 runnable examples), `tests/test_hydrogen.py`, and updated `pyproject.toml`, `schrodinger/_version.py`, `README.md`, and `CHANGELOG.md`.
