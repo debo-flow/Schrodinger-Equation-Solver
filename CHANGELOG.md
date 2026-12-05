@@ -111,3 +111,15 @@ All notable changes to the **Schrödinger Equation Solver** project are document
   - `SpinHamiltonian` and `SpinHamiltonianSolver` supporting spin-independent lifts, operator-built spin Hamiltonians, strict Hermiticity validation, dense/sparse diagonalization, and residual checks.
   - `SpinVisualizationEngine` (integrated with `PlotManager`) and top-level `QuantumSpinEngine` facade exported in `schrodinger` and `schrodinger_solver`.
 - **Documentation & Tests:** Added `docs/quantum_spin.md` (with 5 runnable examples), `tests/test_spin.py`, and updated `pyproject.toml`, `schrodinger/_version.py`, `README.md`, and `CHANGELOG.md`.
+## [1.7.0] — Milestone 32: Magnetic Field & Zeeman Effect Simulator
+### Added
+- **Magnetic Field & Zeeman Effect Package (`schrodinger.magnetic`):**
+  - `MagneticConstants`, `get_magnetic_constants`, and unit conversion helpers (`constants.py`) sourcing CODATA SI constants ($e, m_e, \hbar, h, \mu_0, \mu_B, g_s$) directly from `scipy.constants`, alongside `"atomic"` and `"dimensionless"` unit modes.
+  - `MagneticFieldModel` and `ExternalMagneticField` (`UniformMagneticField`) (`field.py`) with 3D vector validation, spherical orientation, magnitude/direction helpers, and extensibility hooks for future $\mathbf{B}(\mathbf{r}, t)$ fields.
+  - `OrbitalMagneticMoment`, `SpinMagneticMoment`, and `TotalMagneticMoment` (`moments.py`) wrapping Milestone 31 operators with the exact negative electron charge convention $\boldsymbol{\mu}_L = -(\mu_B/\hbar)\mathbf{L}$ and $\boldsymbol{\mu}_S = -g_s(\mu_B/\hbar)\mathbf{S}$.
+  - `ZeemanHamiltonianConfig` and `ZeemanHamiltonianBuilder` (`hamiltonian.py`) constructing validated Hermitian orbital-only, spin-only, combined, and intermediate-field ($H_0 + H_{\text{SO}} + H_Z$) Hamiltonians.
+  - `lande_g_factor`, `WeakFieldZeemanAnalyzer` (with explicit $J=0$ handling and regime-validity warnings), `StrongFieldZeemanAnalyzer` (Paschen–Back uncoupled basis with optional first-order spin-orbit correction), and `IntermediateFieldSolver` (`regimes.py`).
+  - `MagneticFieldSweepEngine` (`sweep.py`) supporting linear/logarithmic sweeps, degeneracy detection, computational point limits, and Hungarian eigenvector-overlap state tracking across crossings.
+  - `DipoleTransitionAnalyzer` (`transitions.py`) computing electric-dipole frequencies $\nu = |\Delta E|/h$, $\pi / \sigma^+ / \sigma^-$ polarizations, and exact Wigner–Eckart matrix-element intensities via `ClebschGordanEngine`.
+  - `ZeemanVisualizationEngine` (`visualization.py`, integrated with `PlotManager` + static/HTML export) and top-level `MagneticZeemanEngine` facade (`engine.py`) exported from `schrodinger` and `schrodinger_solver`.
+- **Documentation & Tests:** Added `docs/magnetic_zeeman.md` (with 8 runnable examples), `tests/test_magnetic.py`, and updated `pyproject.toml`, `schrodinger/_version.py`, `README.md`, and `CHANGELOG.md`.
