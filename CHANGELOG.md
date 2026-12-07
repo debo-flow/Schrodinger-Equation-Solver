@@ -177,3 +177,17 @@ All notable changes to the **Schrödinger Equation Solver** project are document
   - `MultiParticleObservables` (`observables.py`), `MultiParticleDensityMatrix` (`density_matrix.py`, pure/mixed $N$-partite partial trace with trace, Hermiticity, positivity, purity, and von Neumann entropy validation), and `ParticleExchangeEngine` (`exchange.py`, tensor permutations, sparse $P_\pi$, and properly normalized symmetric/antisymmetric two-particle states).
   - `MultiParticleSystem`, `MultiParticleEngine`, `MultiParticleSolverConfig`, and `MultiParticleResult` (`simulation.py`, supporting dense `eigh`, sparse `eigsh`, matrix-free `eigsh`, and Krylov `expm_multiply` time evolution) plus `MultiParticleVisualizationEngine` (`visualization.py`, integrated with `PlotManager`).
 - **Documentation & Tests:** Added `docs/multiparticle.md` (with 10 runnable examples), `tests/test_multiparticle.py`, and updated `pyproject.toml`, `schrodinger/_version.py`, `schrodinger/__init__.py`, `schrodinger_solver/__init__.py`, `README.md`, and `CHANGELOG.md`.
+## [2.2.0] — Milestone 37: Tensor Product & Hilbert Space Engine
+### Added
+- **Tensor Product & Hilbert Space Package (`schrodinger.hilbert`):**
+  - `MemoryPolicy`, `MemoryEstimate`, `MemoryEstimator`, and `to_sparse_if_beneficial` (`memory.py`) enforcing pre-allocation dimension/byte safeguards (`ResourceLimitError`) before dense, sparse, or state allocations.
+  - `SubsystemSpec` and `HilbertSpace` (`space.py`) supporting atomic, $N$-subsystem, and nested tensor-product Hilbert spaces with basis labels, metadata, and direct bridge (`HilbertSpace.from_multiparticle`) to Milestone 36.
+  - `BasisIndexer`, `CANONICAL_BASIS_ORDER`, `permute_state_tensor`, and `permute_operator_axes` (`indexing.py`) enforcing canonical C-row-major Kronecker ordering across all states, operators, partial traces, and permutations.
+  - `TensorProductEngine` (`products.py`) for dense, sparse CSR (`scipy.sparse.kron`), and nested vector/matrix tensor products and sparse subsystem operator embedding.
+  - `TensorContractionEngine` (`contractions.py`) wrapping complex-safe `tensordot`, `einsum`, zero-copy views, and single-/multi-axis operator contractions.
+  - `LocalTensorTerm`, `MatrixFreeOperator`, and `MatrixFreeHamiltonian` (`matrix_free.py`) applying composite operators via axis contractions and `scipy.sparse.linalg.LinearOperator` with iterative `eigsh` support.
+  - `SubsystemReductionResult` and `SubsystemReductionEngine` (`reduction.py`) generalizing pure ($M M^\dagger$) and mixed partial traces with subsystem selection, removal, grouping, and reordering.
+  - `EntanglementClass`, `SchmidtDecompositionResult`, `EntanglementAnalysisReport`, and `EntanglementAnalyzer` (`entanglement.py`) providing SVD Schmidt decomposition, von Neumann entropy, PPT negativity, and honest pure/mixed separability boundaries.
+  - `TensorTrain` and `TensorTrainCompressionReport` (`tensor_networks.py`) implementing foundational TT-SVD / MPS compression, bond-dimension truncation, reconstruction error tracking, MPS norms, inner products, and 1-site expectations.
+  - `TensorHilbertBenchmarkSuite` (`benchmarks.py`) and unified `TensorHilbertEngine` facade (`engine.py`) exported from `schrodinger` and `schrodinger_solver`.
+- **Documentation & Tests:** Added `docs/hilbert_tensor_engine.md` (with 7 runnable examples and Feature Capability Matrix), `tests/test_hilbert_tensor.py` (Tests A–H + backward compatibility), and updated `pyproject.toml`, `schrodinger/_version.py`, `README.md`, and `CHANGELOG.md`.
