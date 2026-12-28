@@ -1,0 +1,46 @@
+name: Schrödinger Solver v8.3.0 CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  test-python:
+    name: Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: [ "3.11", "3.12", "3.13", "3.14" ]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install package and dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,bridge]"
+
+      - name: Verify package and daemon imports
+        run: |
+          python -c "import schrodinger, schrodinger_solver, schrodinger_bridge_daemon; print('Loaded v' + schrodinger.__version__)"
+
+      - name: Run 100-Lab Parity & Frontier Test Suite (27 tests)
+        env:
+          MPLBACKEND: Agg
+        run: |
+          pytest \
+            tests/test_v8_parity_and_frontier.py \
+            tests/test_tracks_6_to_9.py \
+            tests/test_tracks_10_to_16.py \
+            tests/test_tracks_17_to_22.py -v
