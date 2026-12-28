@@ -102,4 +102,5 @@ print(f"d={ftqc['code_distance_d']}, physical qubits={ftqc['total_physical_qubit
 
 ## License
 
-MIT License — see [LICENSE](LICENSE).
+BSD 3-Clause License — see [LICENSE](LICENSE).
+
