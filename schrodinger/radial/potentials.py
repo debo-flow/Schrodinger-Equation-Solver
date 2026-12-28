@@ -369,3 +369,7 @@ class RadialPotentialLibrary:
         if key not in mapping:
             raise InvalidPotentialError(f"Unknown radial potential '{name}'. Available: {sorted(mapping.keys())}.")
         return mapping[key](**kwargs)
+
+
+SphericalFiniteWellPotential = SphericalFiniteWell
+SphericalInfiniteWellPotential = SphericalInfiniteWell

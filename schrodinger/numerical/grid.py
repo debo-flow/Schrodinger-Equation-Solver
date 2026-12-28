@@ -1,7 +1,10 @@
+from __future__ import annotations
 import numpy as np
 from enum import Enum, auto
-from typing import Tuple
-from schrodinger.potentials.base import Potential
+from typing import TYPE_CHECKING, Tuple
+
+if TYPE_CHECKING:
+    from schrodinger.potentials.base import Potential
 
 
 class Precision(Enum):
@@ -14,6 +17,7 @@ class BoundaryCondition(Enum):
     """Supported mathematical boundary conditions."""
     DIRICHLET = auto()
     NEUMANN = auto()
+    PERIODIC = auto()
 
 
 class SpatialGrid:
@@ -99,6 +103,10 @@ class SpatialGrid:
         """Returns the left and right boundary coordinates."""
         return float(self._grid[0]), float(self._grid[-1])
         
+    @property
+    def precision(self) -> Precision:
+        return self._precision
+
     @property
     def boundary_condition(self) -> BoundaryCondition:
         return self._boundary_condition

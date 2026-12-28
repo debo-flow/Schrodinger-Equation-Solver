@@ -1,0 +1,12 @@
+[package]
+name = "schrodinger-quantum-simd128"
+version = "8.3.0"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib"]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

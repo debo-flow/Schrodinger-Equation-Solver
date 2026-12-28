@@ -75,7 +75,7 @@ class TransferMatrixEngine:
         threshold regularization when |E - V| is near zero.
         """
         diff = energy - potential
-        eps = 1e-14 * max(1.0, abs(energy), abs(potential))
+        eps = 1e-16 * max(1.0, abs(energy), abs(potential))
         if abs(diff) < eps:
             diff = eps
         if diff > 0.0:

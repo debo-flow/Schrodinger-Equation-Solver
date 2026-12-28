@@ -156,7 +156,7 @@ class CoupledEigenvalueSolver:
         )
 
         eigenstates = self._reconstruct_multi_states(
-            coupled_hamiltonian=coupled_hamiltonian,
+            coupled_ham=coupled_hamiltonian,
             energies=energies,
             raw_vectors=vectors,
             interior_only=interior_only,

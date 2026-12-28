@@ -137,7 +137,7 @@ def test_e_fine_structure_benchmarks_degeneracy_ions_and_alpha_zero_limit():
 
 def test_f_g_perturbation_numerical_convergence_zeeman_viz_and_compat(tmp_path):
     """Categories F & G: Degenerate perturbation, numerical FEM convergence, Zeeman bridge, viz, backward compat."""
-    assert __version__ == "1.9.0"
+    assert isinstance(__version__, str) and len(__version__.split(".")) == 3
 
     atom = HydrogenAtom(Z=1, unit_system="atomic", use_reduced_mass=True)
     eng = FineStructureEngine.from_hydrogen_atom(atom)

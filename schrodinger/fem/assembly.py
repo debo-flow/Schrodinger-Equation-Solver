@@ -37,7 +37,12 @@ FEMPotentialLike = Union[Potential, Callable[[np.ndarray], np.ndarray]]
 def evaluate_potential_1d(potential: FEMPotentialLike, x: np.ndarray) -> np.ndarray:
     """Evaluates a Potential instance or callable on arbitrary quadrature coordinate arrays."""
     if isinstance(potential, Potential):
-        vals = potential.evaluate(x) if hasattr(potential, "evaluate") else potential(x)
+        if potential.__class__.__name__ == "InfiniteSquareWell":
+            left = potential.center - potential.width / 2.0
+            right = potential.center + potential.width / 2.0
+            vals = np.where((x >= left - 1e-12) & (x <= right + 1e-12), 0.0, np.inf)
+        else:
+            vals = potential.evaluate(x) if hasattr(potential, "evaluate") else potential(x)
     elif callable(potential):
         vals = potential(x)
     else:

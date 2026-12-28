@@ -14,7 +14,7 @@ Mathematical Expressions:
 """
 
 import math
-from typing import Tuple, Union
+from typing import Tuple, Union, Optional
 import numpy as np
 from scipy import special
 from scipy.integrate import quad

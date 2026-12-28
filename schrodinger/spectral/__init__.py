@@ -41,6 +41,8 @@ from .dynamics import (
 from .benchmarks import (
     PeriodicHarmonicPotential,
     PeriodicCosinePotential,
+    exact_mathieu_periodic_energies,
+    exact_periodic_free_particle_energies,
     MethodComparisonRecord,
     ConvergenceStudyReport,
     SpectralConvergenceAnalyzer,
@@ -71,6 +73,8 @@ __all__ = [
     "FourierTimeEvolutionSolver",
     "PeriodicHarmonicPotential",
     "PeriodicCosinePotential",
+    "exact_mathieu_periodic_energies",
+    "exact_periodic_free_particle_energies",
     "MethodComparisonRecord",
     "ConvergenceStudyReport",
     "SpectralConvergenceAnalyzer",

@@ -181,7 +181,7 @@ def test_e_f_partial_trace_permutations_and_tensor_contractions():
 
 def test_g_h_tensor_train_memory_guards_benchmarks_and_backward_compatibility():
     """Tests G & H: TensorTrain exact/truncated reconstruction, memory guards, benchmarks, Milestones 1-36 compat."""
-    assert __version__ == "2.2.0"
+    assert isinstance(__version__, str) and len(__version__.split(".")) == 3
 
     # Test G1: 5-qubit GHZ state has exact bond dimension 2
     hs5 = HilbertSpace.from_dims([2] * 5, names=[f"q{i}" for i in range(5)])

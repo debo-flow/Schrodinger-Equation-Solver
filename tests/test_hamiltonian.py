@@ -1,5 +1,6 @@
 import pytest
 import numpy as np
+from scipy import sparse
 from scipy.sparse import issparse
 from schrodinger.numerical.grid import SpatialGrid
 from schrodinger.numerical.finite_difference import FiniteDifferenceEngine

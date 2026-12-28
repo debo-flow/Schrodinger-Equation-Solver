@@ -21,10 +21,9 @@ class SparseSolver:
         """
         # eigsh requires k < N - 1
         n_dim = matrix.shape[0]
-        k = min(config.num_eigenvalues, n_dim - 2)
-        
-        if k <= 0:
+        if config.num_eigenvalues >= n_dim - 1 or n_dim <= 2:
             raise ValueError("Matrix dimension too small for sparse solver. Use dense solver.")
+        k = config.num_eigenvalues
             
         energies, wavefunctions = eigsh(
             matrix, 

@@ -9,7 +9,7 @@ Implements:
   - Operator embedding on arbitrary subsystem subsets without dense bloat
 """
 
-from typing import Iterable, List, Optional, Sequence, Tuple, Union
+from typing import Iterable, List, Optional, Sequence, Tuple, Union, Any
 import numpy as np
 from scipy import sparse
 

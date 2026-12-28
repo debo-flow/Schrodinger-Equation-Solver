@@ -36,7 +36,7 @@ HBAR_SI: float = float(sc.hbar)
 PLANCK_H_SI: float = float(sc.h)
 BOHR_RADIUS_SI: float = float(sc.physical_constants["Bohr radius"][0])
 HARTREE_ENERGY_SI: float = float(sc.physical_constants["Hartree energy"][0])
-HARTREE_TO_EV: float = float(sc.physical_constants["Hartree energy in eV"][0])
+HARTREE_TO_EV: float = HARTREE_ENERGY_SI / ELEMENTARY_CHARGE_SI
 COULOMB_KE_E2_SI: float = (ELEMENTARY_CHARGE_SI ** 2) / (4.0 * math.pi * EPSILON_0_SI)
 
 

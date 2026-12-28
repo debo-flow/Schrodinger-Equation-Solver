@@ -16,16 +16,16 @@ class ProbabilityEngine:
         x = wf.x
         density = wf.probability_density
         
-        # Create a boolean mask for the interval
-        mask = (x >= a) & (x <= b)
-        x_interval = x[mask]
-        density_interval = density[mask]
-        
-        # If the interval is smaller than grid spacing, probability is ~0
-        if len(x_interval) < 2:
+        lo = max(float(a), float(x[0]))
+        hi = min(float(b), float(x[-1]))
+        if hi <= lo:
             return 0.0
-            
-        prob = integrate.simpson(y=density_interval, x=x_interval)
+        interior_mask = (x > lo) & (x < hi)
+        x_pts = np.concatenate(([lo], x[interior_mask], [hi]))
+        d_pts = np.concatenate(([float(np.interp(lo, x, density))], density[interior_mask], [float(np.interp(hi, x, density))]))
+        if len(x_pts) < 2:
+            return 0.0
+        prob = integrate.simpson(y=d_pts, x=x_pts) if len(x_pts) >= 3 else (np.trapezoid if hasattr(np, "trapezoid") else np.trapz)(d_pts, x_pts)
         return float(np.clip(prob, 0.0, 1.0))
 
     @staticmethod

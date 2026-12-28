@@ -69,7 +69,15 @@ def get_logger(name: Optional[str] = None) -> logging.Logger:
     return logging.getLogger(f"{ROOT_LOGGER_NAME}.{name}")
 
 
-def emit_numerical_warning(message: str, category: type = RuntimeWarning) -> None:
+def emit_numerical_warning(message, category=RuntimeWarning, *args) -> None:
     """Emits a user-visible numerical warning and records it in the centralized logger."""
-    get_logger("numerical").warning(message)
-    warnings.warn(message, category=category, stacklevel=2)
+    if isinstance(message, logging.Logger):
+        logger_obj = message
+        msg_str = str(category)
+        warn_cat = args[0] if args else RuntimeWarning
+        logger_obj.warning(msg_str)
+        warnings.warn(msg_str, category=warn_cat, stacklevel=2)
+    else:
+        get_logger("numerical").warning(str(message))
+        warn_cat = category if isinstance(category, type) and issubclass(category, Warning) else RuntimeWarning
+        warnings.warn(str(message), category=warn_cat, stacklevel=2)

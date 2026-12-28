@@ -68,7 +68,7 @@ def test_expectation_calculator(hermitian_dense, non_hermitian_dense):
     assert energy_c == 3.0
     
     # Test imaginary warning trigger
-    psi_bad = np.array([1.0, 1.0])
+    psi_bad = np.array([1.0, 1.0j])
     with pytest.raises(ValueError, match="significant imaginary component"):
         calc.evaluate(non_hermitian_dense, psi_bad)
 

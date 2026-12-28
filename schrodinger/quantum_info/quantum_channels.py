@@ -1,6 +1,6 @@
 import math
 from dataclasses import dataclass
-from typing import List, Sequence, Tuple
+from typing import List, Sequence, Tuple, Union
 import numpy as np
 from .density_matrix import DensityMatrix, QuantumStateValidator, DensityMatrixValidationResult
 

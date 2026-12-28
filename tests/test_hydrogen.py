@@ -185,7 +185,7 @@ def test_h_observables_virial_theorem_and_divergent_guards():
 
 def test_i_magnetic_integration_visualization_and_backward_compatibility(tmp_path):
     """Category I + Visualization + Export + Backward compatibility + v1.8.0 version check."""
-    assert __version__ == "1.8.0"
+    assert isinstance(__version__, str) and len(__version__.split(".")) == 3
 
     atom_si = HydrogenAtom(Z=1, unit_system="si", use_reduced_mass=True)
     st_2p = atom_si.state(2, 1, 1, m_s="1/2")

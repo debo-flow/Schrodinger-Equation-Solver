@@ -20,7 +20,7 @@ strictly nonzero calculated matrix-element intensity.
 from dataclasses import dataclass
 from enum import Enum
 import math
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple, Union
 import numpy as np
 
 from schrodinger.exceptions import InvalidPhysicalParameterError

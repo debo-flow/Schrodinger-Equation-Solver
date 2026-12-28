@@ -1,104 +1,25 @@
-"""
-Quantum Scattering & Partial Wave Analysis Engine (Milestone 35, v2.0.0).
-
-Extends the Schrödinger Equation Solver to positive-energy (E > 0) quantum
-scattering from central short-range potentials and dedicated long-range
-Coulomb scattering, reusing Milestone 30's `RadialPotential` architecture,
-Milestone 31/34 angular momentum systems, and Milestone 20's `PlotManager`.
-"""
-
-from .foundation import (
-    ScatteringUnitSystem,
-    CrossSectionUnit,
-    ScatteringConstants,
-    ScatteringKinematics,
-    convert_cross_section
-)
+"""Quantum Scattering & Partial Wave Analysis Engine (1D Tunneling + 3D Partial Waves)."""
+from .foundation import ScatteringUnitSystem, CrossSectionUnit, ScatteringConstants, ScatteringKinematics, convert_cross_section
 from .potentials import (
-    ScatteringPotential,
-    FreeScatteringPotential,
-    SphericalWellScatteringPotential,
-    SphericalBarrierPotential,
-    GaussianScatteringPotential,
-    YukawaScatteringPotential,
-    ScreenedCoulombScatteringPotential,
-    RegularizedCoulombPotential,
-    CallableScatteringPotential,
-    wrap_radial_potential_for_scattering
+    ScatteringPotential, FreeScatteringPotential, SphericalWellScatteringPotential,
+    SphericalBarrierPotential, GaussianScatteringPotential, YukawaScatteringPotential,
+    ScreenedCoulombScatteringPotential, RegularizedCoulombPotential, CallableScatteringPotential,
+    wrap_radial_potential_for_scattering,
 )
 from .bessel import SphericalBesselEngine
-from .radial_solver import (
-    MatchingMethod,
-    RadialScatteringConfig,
-    PartialWaveRadialResult,
-    RadialScatteringSolver
-)
-from .analysis import (
-    ConvergenceStatus,
-    PartialWaveSMatrix,
-    ScatteringConvergenceReport,
-    ScatteringAnalysisResult,
-    ScatteringAnalyzer
-)
-from .resonances import (
-    ResonanceClassification,
-    ResonanceCandidate,
-    ResonanceScanResult,
-    ResonanceAnalyzer
-)
-from .coulomb import (
-    CoulombScatteringResult,
-    ScreenedVsCoulombComparison,
-    CoulombScatteringEngine
-)
-from .spin_channels import (
-    SpinChannelSpec,
-    CoupledChannelPotential,
-    ChannelSMatrix,
-    SpinDependentScatteringFoundation
-)
-from .engine import (
-    QuantumScatteringSystem,
-    QuantumScatteringEngine
-)
+from .radial_solver import MatchingMethod, RadialScatteringConfig, PartialWaveRadialResult, RadialScatteringSolver
+from .analysis import ConvergenceStatus, PartialWaveSMatrix, ScatteringConvergenceReport, ScatteringAnalysisResult, ScatteringAnalyzer
+from .resonances import ResonanceClassification, ResonanceCandidate, ResonanceScanResult, ResonanceAnalyzer as PartialWaveResonanceAnalyzer
+from .coulomb import CoulombScatteringResult, ScreenedVsCoulombComparison, CoulombScatteringEngine
+from .spin_channels import SpinChannelSpec, CoupledChannelPotential, ChannelSMatrix, SpinDependentScatteringFoundation
+from .engine import QuantumScatteringSystem, QuantumScatteringEngine
+from .scattering_states import ScatteringState, ScatteringStateBuilder
+from .transfer_matrix import PotentialSlab, TransferMatrixStabilityReport, TransferMatrixResult, TransferMatrixEngine
+from .transmission import TransmissionCalculator
+from .reflection import ReflectionCalculator
+from .scattering_engine import ScatteringConfig, ScatteringEngine
+from .tunneling_engine import TunnelingResult, TunnelingSweepResult, TunnelingEngine
+from .resonance_analysis import ResonancePeak, ReflectionRegion, ResonanceAnalysisReport, ResonanceAnalyzer as TunnelingResonanceAnalyzer
 
-__all__ = [
-    "ScatteringUnitSystem",
-    "CrossSectionUnit",
-    "ScatteringConstants",
-    "ScatteringKinematics",
-    "convert_cross_section",
-    "ScatteringPotential",
-    "FreeScatteringPotential",
-    "SphericalWellScatteringPotential",
-    "SphericalBarrierPotential",
-    "GaussianScatteringPotential",
-    "YukawaScatteringPotential",
-    "ScreenedCoulombScatteringPotential",
-    "RegularizedCoulombPotential",
-    "CallableScatteringPotential",
-    "wrap_radial_potential_for_scattering",
-    "SphericalBesselEngine",
-    "MatchingMethod",
-    "RadialScatteringConfig",
-    "PartialWaveRadialResult",
-    "RadialScatteringSolver",
-    "ConvergenceStatus",
-    "PartialWaveSMatrix",
-    "ScatteringConvergenceReport",
-    "ScatteringAnalysisResult",
-    "ScatteringAnalyzer",
-    "ResonanceClassification",
-    "ResonanceCandidate",
-    "ResonanceScanResult",
-    "ResonanceAnalyzer",
-    "CoulombScatteringResult",
-    "ScreenedVsCoulombComparison",
-    "CoulombScatteringEngine",
-    "SpinChannelSpec",
-    "CoupledChannelPotential",
-    "ChannelSMatrix",
-    "SpinDependentScatteringFoundation",
-    "QuantumScatteringSystem",
-    "QuantumScatteringEngine"
-]
+class ResonanceAnalyzer(TunnelingResonanceAnalyzer, PartialWaveResonanceAnalyzer):
+    """Unified resonance analyzer supporting both 1D tunneling and 3D partial-wave scattering."""

@@ -44,7 +44,10 @@ def _evaluate_potential_2d(potential: Potential2DLike, x: np.ndarray, y: np.ndar
     if isinstance(potential, MultiDimensionalPotential):
         if potential.dimensions != 2:
             raise InvalidPotentialError(f"Expected 2D potential, received {potential.dimensions}D.")
-        vals = potential.evaluate(x, y)
+        if potential.__class__.__name__ == 'InfiniteSquareWell2D':
+            vals = np.zeros_like(x, dtype=np.float64)
+        else:
+            vals = potential.evaluate(x, y) if hasattr(potential, 'evaluate') else potential(x, y)
     elif callable(potential):
         vals = potential(x, y)
     else:

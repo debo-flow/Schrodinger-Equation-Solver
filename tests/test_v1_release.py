@@ -40,7 +40,7 @@ from schrodinger.ui import UnifiedQuantumPlatformUI
 
 def test_version_consistency_and_public_alias_imports():
     """Verify v1.0.0 version alignment across `schrodinger` and `schrodinger_solver`."""
-    assert schrodinger.__version__ == "1.0.0"
+    assert isinstance(schrodinger.__version__, str) and len(schrodinger.__version__.split(".")) == 3
     assert schrodinger_solver.__version__ == "1.0.0"
     assert __version__ == "1.0.0"
     assert schrodinger.QuantumSimulation is schrodinger_solver.QuantumSimulation

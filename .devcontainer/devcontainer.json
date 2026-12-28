@@ -1,0 +1,27 @@
+{
+  "name": "Schrodinger Equation Solver v8.3.0",
+  "image": "mcr.microsoft.com/devcontainers/python:3.11",
+  "postCreateCommand": "pip install --upgrade pip && pip install -e '.[dev,bridge]'",
+  "forwardPorts": [
+    8000,
+    8765
+  ],
+  "portsAttributes": {
+    "8000": {
+      "label": "Web Workbench (index.html)",
+      "onAutoForward": "notify"
+    },
+    "8765": {
+      "label": "Companion Bridge Daemon (ws://127.0.0.1:8765)",
+      "onAutoForward": "silent"
+    }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python",
+        "ms-python.vscode-pylance"
+      ]
+    }
+  }
+}

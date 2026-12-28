@@ -47,9 +47,12 @@ class PeriodicCosinePotential(Potential):
         self.amplitude = float(amplitude)
         self.period = float(period)
 
-    def evaluate(self, x: np.ndarray) -> np.ndarray:
+    def _evaluate(self, x: np.ndarray) -> np.ndarray:
         x_arr = np.asarray(x, dtype=np.float64)
         return self.amplitude * np.cos((2.0 * np.pi / self.period) * x_arr)
+
+    def evaluate(self, x: np.ndarray) -> np.ndarray:
+        return self._evaluate(x)
 
     def __call__(self, x: np.ndarray) -> np.ndarray:
         return self.evaluate(x)
@@ -75,9 +78,12 @@ class PeriodicHarmonicPotential(Potential):
         self.omega = float(omega)
         self.amplitude = self.mass * (self.omega ** 2) * ((self.length / (2.0 * math.pi)) ** 2)
 
-    def evaluate(self, x: np.ndarray) -> np.ndarray:
+    def _evaluate(self, x: np.ndarray) -> np.ndarray:
         x_arr = np.asarray(x, dtype=np.float64)
         return self.amplitude * (1.0 - np.cos((2.0 * np.pi / self.length) * x_arr))
+
+    def evaluate(self, x: np.ndarray) -> np.ndarray:
+        return self._evaluate(x)
 
     def __call__(self, x: np.ndarray) -> np.ndarray:
         return self.evaluate(x)

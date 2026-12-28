@@ -85,12 +85,20 @@ class FiniteDifferenceEngine:
                         mat[-1, -3] = -2.0 * coeff
                         
                 elif self.grid.boundary_condition == BoundaryCondition.DIRICHLET:
-                    # For a full-grid Dirichlet matrix, we zero out the physical boundary rows
-                    # and insert 1 on the diagonal to decouple them from eigenvalue calculations.
                     mat[0, :] = 0.0
                     mat[-1, :] = 0.0
+                    mat[:, 0] = 0.0
+                    mat[:, -1] = 0.0
                     mat[0, 0] = 1.0
                     mat[-1, -1] = 1.0
+                elif self.grid.boundary_condition == BoundaryCondition.PERIODIC:
+                    for val, off in zip(diagonals, offsets):
+                        if off < 0:
+                            for r in range(-off):
+                                mat[r, matrix_size + r + off] = coeff * val
+                        elif off > 0:
+                            for r in range(matrix_size - off, matrix_size):
+                                mat[r, r + off - matrix_size] = coeff * val
 
         return mat.tocsr()
 
@@ -111,3 +119,11 @@ class FiniteDifferenceEngine:
         df[1:] = (array[1:] - array[:-1]) / self.dx
         df[0] = (array[1] - array[0]) / self.dx  # Fallback to forward at left edge
         return df
+
+    def second_derivative_matrix(self, accuracy_order: int = 2, interior_only: bool = False) -> sparse.csr_matrix:
+        """Convenience alias for build_differentiation_matrix(derivative_order=2, ...)."""
+        return self.build_differentiation_matrix(derivative_order=2, accuracy_order=accuracy_order, interior_only=interior_only)
+
+    def first_derivative_matrix(self, accuracy_order: int = 2, interior_only: bool = False) -> sparse.csr_matrix:
+        """Convenience alias for build_differentiation_matrix(derivative_order=1, ...)."""
+        return self.build_differentiation_matrix(derivative_order=1, accuracy_order=accuracy_order, interior_only=interior_only)

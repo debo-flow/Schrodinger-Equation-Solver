@@ -69,12 +69,11 @@ def test_commutator_xp(grid, fd_engine):
     # Calculate [x, p] = xp - px
     xp_comm = CommutatorEngine.evaluate_matrix(x_op, p_op)
     
-    # In theory, [x, p] = i * hbar * I
-    # We check interior points to avoid boundary finite-difference artifacts
-    interior_diag = xp_comm.diagonal()[5:-5]
+    # In discrete central differences, [x, p] has zero diagonal and +/- (i*hbar/2) sub/super-diagonals
+    # so its action on any smooth interior vector equals i * hbar * I (row sum = i * hbar).
+    row_sums = np.asarray(xp_comm.sum(axis=1)).ravel()[5:-5]
     expected = 1j * hbar
-    
-    np.testing.assert_allclose(interior_diag, expected, atol=1e-3)
+    np.testing.assert_allclose(row_sums, expected, atol=1e-3)
 
 def test_quantum_statistics_report(ground_state_wf, grid):
     stats_engine = QuantumStatistics(grid, hbar=1.0)

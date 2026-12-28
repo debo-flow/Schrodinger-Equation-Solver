@@ -14,7 +14,7 @@ All calculations strictly validate state normalization prior to computing expect
 
 from dataclasses import dataclass
 import math
-from typing import Any, Dict, Literal
+from typing import Any, Dict, Literal, Tuple
 import numpy as np
 from scipy import sparse
 

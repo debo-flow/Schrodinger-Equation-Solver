@@ -73,19 +73,43 @@ class HarmonicOscillator(Potential):
 
 
 class DoubleWell(Potential):
-    """Symmetric double well V(x) = V_b * ((x - x_c)^2 / a^2 - 1)^2."""
-    
-    def __init__(self, barrier_height: float, minima_offset: float, center: float = 0.0, 
-                 unit_system: Literal["dimensionless", "si"] = "dimensionless"):
+    """Symmetric double well supporting both V_b*((x-x_c)^2/x_0^2 - 1)^2 and quartic a*x^4 - b*x^2 + c."""
+
+    def __init__(
+        self,
+        barrier_height: float = 4.0,
+        minima_offset: float = 1.5,
+        center: float = 0.0,
+        unit_system: Literal["dimensionless", "si"] = "dimensionless",
+        a: float = None,
+        b: float = None,
+        c: float = 0.0,
+    ):
         super().__init__(unit_system)
-        if barrier_height <= 0:
-            raise ValueError("Barrier height must be strictly positive.")
-        if minima_offset <= 0:
-            raise ValueError("Minima offset must be strictly positive.")
-        self.barrier_height = barrier_height
-        self.minima_offset = minima_offset
         self.center = center
+        self._quartic_mode = (a is not None or b is not None)
+        if self._quartic_mode:
+            self.a = float(0.5 if a is None else a)
+            self.b = float(2.0 if b is None else b)
+            self.c = float(c)
+            if self.a <= 0:
+                raise ValueError("Quartic coefficient 'a' must be strictly positive.")
+            self.minima_offset = float(np.sqrt(max(self.b, 0.0) / (2.0 * self.a))) if self.b > 0 else 1.0
+            self.barrier_height = float((self.b ** 2) / (4.0 * self.a)) if self.b > 0 else 0.0
+        else:
+            if barrier_height <= 0:
+                raise ValueError("Barrier height must be strictly positive.")
+            if minima_offset <= 0:
+                raise ValueError("Minima offset must be strictly positive.")
+            self.barrier_height = float(barrier_height)
+            self.minima_offset = float(minima_offset)
+            self.a = self.barrier_height / (self.minima_offset ** 4)
+            self.b = 2.0 * self.barrier_height / (self.minima_offset ** 2)
+            self.c = self.barrier_height
 
     def _evaluate(self, x: np.ndarray) -> np.ndarray:
-        scaled_dist_sq = ((x - self.center) / self.minima_offset)**2
-        return self.barrier_height * (scaled_dist_sq - 1.0)**2
+        dx = x - self.center
+        if self._quartic_mode:
+            return self.a * (dx ** 4) - self.b * (dx ** 2) + self.c
+        scaled_dist_sq = (dx / self.minima_offset) ** 2
+        return self.barrier_height * (scaled_dist_sq - 1.0) ** 2

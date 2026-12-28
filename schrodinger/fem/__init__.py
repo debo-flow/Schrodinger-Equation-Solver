@@ -51,6 +51,9 @@ from .mesh2d import (
     FEM2DSolver
 )
 from .benchmarks import (
+    exact_infinite_well_energies,
+    exact_infinite_well_wavefunction,
+    exact_finite_square_well_energies,
     FEMMethodComparisonRecord,
     ThreeWayComparisonReport,
     FEMConvergenceRecord,
@@ -99,5 +102,8 @@ __all__ = [
     "FEMConvergenceAnalyzer",
     "FEMBenchmarkResult",
     "FEMBenchmarkSuite",
-    "FEMEngine"
+    "FEMEngine",
+    "exact_infinite_well_energies",
+    "exact_infinite_well_wavefunction",
+    "exact_finite_square_well_energies"
 ]

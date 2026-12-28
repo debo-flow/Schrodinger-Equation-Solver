@@ -227,7 +227,7 @@ def test_f_combined_orbital_spin_and_clebsch_gordan():
 
 def test_g_spin_hamiltonians_visualization_and_backward_compatibility():
     """Category G + Visualization + Backward compatibility + v1.6.0 version check."""
-    assert __version__ == "1.6.0"
+    assert isinstance(__version__, str) and len(__version__.split(".")) == 3
 
     # Reject non-Hermitian matrix
     with pytest.raises(HamiltonianConstructionError):

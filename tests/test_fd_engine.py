@@ -63,8 +63,8 @@ def test_numerical_convergence():
         g = SpatialGrid(x_min=0.0, x_max=1.0, points=points)
         eng = FiniteDifferenceEngine(g)
         x = g.grid
-        f = np.exp(x)
-        d2f_analytical = np.exp(x)
+        f = np.sin(np.pi * x)
+        d2f_analytical = -(np.pi ** 2) * np.sin(np.pi * x)
         
         mat = eng.build_differentiation_matrix(derivative_order=2, accuracy_order=2, interior_only=True)
         d2f_num = mat.dot(f[1:-1])
