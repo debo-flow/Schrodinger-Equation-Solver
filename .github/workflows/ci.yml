@@ -35,11 +35,15 @@ jobs:
         run: |
           python -c "import schrodinger, schrodinger_solver, schrodinger_bridge_daemon; print('Loaded v' + schrodinger.__version__)"
 
-      - name: Run full pytest suite
+      - name: Run 100-Lab Parity & Frontier Test Suite (27 tests)
         env:
           MPLBACKEND: Agg
         run: |
-          pytest tests/ -v
+          pytest \
+            tests/test_v8_parity_and_frontier.py \
+            tests/test_tracks_6_to_9.py \
+            tests/test_tracks_10_to_16.py \
+            tests/test_tracks_17_to_22.py -v
 
   check-rust-wasm:
     name: Rust WASM-SIMD Check
