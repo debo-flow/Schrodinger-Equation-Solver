@@ -1,11 +1,13 @@
 # Schrödinger Equation Solver v8.3.0
 
-**100 Interactive Quantum Physics Labs across 22 Tracks · Full Python & Web Parity · 36 WebGL2/WebXR 3D Engines · Native Companion Bridge Daemon (`ws://127.0.0.1:8765`) · Rust WASM-SIMD128**
+**100 Interactive Quantum Physics Labs across 22 Tracks · Full Python & Web Parity · 36 WebGL2/WebXR 3D Engines · Native Companion Bridge & Rust WASM-SIMD128**
 
+[![CI](https://github.com/debo-flow/Schrodinger-Equation-Solver/actions/workflows/ci.yml/badge.svg)](https://github.com/debo-flow/Schrodinger-Equation-Solver/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/badge/version-8.3.0-38bdf8.svg)](pyproject.toml)
 [![Python](https://img.shields.io/badge/python-3.9%20%E2%80%93%203.14-blue.svg)](pyproject.toml)
 [![NumPy](https://img.shields.io/badge/NumPy-1.24%2B%20%7C%202.x-4ade80.svg)](requirements.txt)
 [![Web Golden Suite](https://img.shields.io/badge/web%20verify-237%2F237%20PASSED-22c55e.svg)](index.html)
+
 
 **Live Interactive Workbench (GitHub Pages):**
 `https://debo-flow.github.io/Schrodinger-Equation-Solver/`
